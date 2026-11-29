@@ -152,6 +152,64 @@ async function crawlSitemapUrls(sitemap, { maxUrls, host, robots }) {
   return { tested: true, entries, checked: list.length, total: sitemap.urls.length, sampled: list.length < sitemap.urls.length };
 }
 
+/** A few facts about the homepage's images: file size and cache lifetime. */
+async function probeImages(homepage) {
+  const root = homepage.root;
+  const urls = new Set();
+  const add = (v) => { if (v && !/^data:/i.test(v)) urls.add(abs(v, homepage.url)); };
+  root.querySelectorAll('link[rel="preload"]').filter((l) => (l.getAttribute('as') || '') === 'image').forEach((l) => add(l.getAttribute('href')));
+  root.querySelectorAll('svg image').forEach((i) => add(i.getAttribute('href') || i.getAttribute('xlink:href')));
+  root.querySelectorAll('img').forEach((i) => add(i.getAttribute('src')));
+  const list = [...urls].filter((x) => /^https?:\/\//i.test(x)).slice(0, 8);
+  const items = await mapLimit(list, 4, async (url) => {
+    const r = await get(url, { method: 'HEAD' });
+    const cc = r.headers['cache-control'] || '';
+    const m = cc.match(/(?:^|[\s,])max-age=(\d+)/i);
+    const maxAge = m ? Number(m[1]) : null;
+    return { url, ok: r.ok, status: r.status, bytes: Number(r.headers['content-length']) || null, type: r.headers['content-type'] || '', cacheControl: cc, maxAge, immutable: /immutable/i.test(cc) };
+  });
+  return { tested: items.length > 0, items: items.filter((i) => i.ok && /^image\//i.test(i.type)) };
+}
+
+/**
+ * Every other address the same page can have: http, the www twin, /index.html,
+ * a tracking parameter, the other trailing-slash form. Each one must redirect
+ * to the main URL, or at least name it as its canonical. A variant that answers
+ * 200 on its own is a duplicate copy of the site.
+ */
+async function probeVariants({ host, protocol, origin, homepage, slashSample }) {
+  const alt = toggleWww(host);
+  const main = homepage.url;
+  const list = [];
+  if (protocol === 'https:') {
+    list.push({ kind: 'http', label: 'http://', url: `http://${host}/`, expect: main });
+    list.push({ kind: 'www', label: alt.startsWith('www.') ? 'www' : 'no www', url: `https://${alt}/`, expect: main });
+    list.push({ kind: 'http+www', label: `http:// + ${alt.startsWith('www.') ? 'www' : 'no www'}`, url: `http://${alt}/`, expect: main });
+  } else {
+    list.push({ kind: 'www', label: alt.startsWith('www.') ? 'www' : 'no www', url: `${protocol}//${alt}/`, expect: main });
+  }
+  list.push({ kind: 'index.html', label: '/index.html', url: `${origin}/index.html`, expect: main });
+  list.push({ kind: 'parameter', label: 'tracking parameter', url: `${origin}/?utm_source=seo-launch-kit-test`, expect: main });
+  if (slashSample) {
+    const su = new URL(slashSample.url);
+    const toggled = su.pathname.endsWith('/') ? su.pathname.replace(/\/+$/, '') : su.pathname + '/';
+    const c = canonical(slashSample.root);
+    list.push({ kind: 'slash', label: su.pathname.endsWith('/') ? 'no trailing slash' : 'trailing slash', url: `${su.origin}${toggled}`, expect: c ? abs(c, slashSample.url) : slashSample.url });
+  }
+  return mapLimit(list, 3, async (v) => {
+    const f = await follow(v.url);
+    const out = { ...v, hops: f.chain.length, chain: f.chain.map((c) => c.status), status: f.final.status, finalUrl: f.final.url || v.url, error: f.final.error || null, canonical: null };
+    if (f.final.ok && looksLikeHtml(f.final)) {
+      const c = canonical(parseHtml(f.final.body));
+      out.canonical = c ? abs(c, out.finalUrl) : null;
+    }
+    // redirected: the chain ends on the expected URL. A parameter is allowed to stay in the address.
+    out.redirectsToMain = out.hops > 0 && out.status === 200 && sameUrl(out.finalUrl, v.expect);
+    out.canonicalToMain = !!out.canonical && sameUrl(out.canonical, v.expect);
+    return out;
+  });
+}
+
 const CHALLENGE_WORDS = /just a moment|attention required|verify you are human|are you a robot|captcha|access denied|request blocked|bot detected|security checkpoint/i;
 function isChallenge(r, browserLen = 0) {
   if (/challenge|block/i.test(r.headers?.['cf-mitigated'] || '')) return true;
@@ -318,6 +376,10 @@ export async function buildContext(target, opts = {}) {
   }
 
   // 404 probe
+  // Duplicate versions of the site, and the homepage's images.
+  const variants = await probeVariants({ host, protocol, origin, homepage, slashSample });
+  const imageProbe = await probeImages(homepage);
+
   // 404 probe: ask for a URL that cannot exist. A 200, or a redirect that ends
   // on a 200 page (a login page, the homepage), is a soft 404.
   const probe404 = await follow(`${origin}/__seo-launch-kit-404-probe-${Math.floor(homepage.timeMs)}xyz`);
@@ -366,6 +428,8 @@ export async function buildContext(target, opts = {}) {
     userAgent,
     uaFallback,
     redirects,
+    variants,
+    imageProbe,
     status404,
     assetCache,
     options: opts,

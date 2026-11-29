@@ -1,6 +1,6 @@
 # SEO Launch Kit — Full Rule Reference
 
-Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 210 rules · version 2026-11-29.
+Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 213 rules · version 2026-11-29.
 
 ## Sections
 
@@ -881,6 +881,10 @@ Decide per crawler. To be found and cited in AI answers, allow the search and us
 
 Open the bot settings of your CDN or host and allow the crawlers you want. In Cloudflare, look for the "Block AI bots" setting, AI Crawl Control and the managed robots.txt setting, and allow the search crawlers there. On other hosts, check the firewall and bot-protection rules for user-agent blocks and for challenges on non-browser clients. Keep protection against fake copies of a crawler: that is correct behaviour.
 
+**Fix (any stack).**
+
+Open the bot settings of your CDN or host and allow the crawlers you want. In Cloudflare, look for the "Block AI bots" setting, AI Crawl Control and the managed robots.txt setting, and allow the search crawlers there. On other hosts, check the firewall and bot-protection rules for user-agent blocks and for challenges on non-browser clients. Keep protection against fake copies of a crawler: that is correct behaviour.
+
 **How to verify.** GET the homepage with a browser user agent, then with each crawler's user agent, from the same network -> compare the status codes and look for a challenge page (403/429/503 with a challenge body, or a `cf-mitigated` header). A firewall that verifies crawler IP addresses also refuses this test for Googlebot and Bingbot, so a refusal of only those two is a warning to confirm in Search Console (URL Inspection, live test), not proof of a block.
 
 **Common mistakes.** Leaving a CDN's AI-bot block on without knowing it; a rate limit or challenge rule that matches every non-browser user agent; blocking by user agent in middleware; checking only robots.txt and concluding that crawlers have access.
@@ -1087,11 +1091,11 @@ Create `public/llms.txt` (or `src/pages/llms.txt.ts` with `export const prerende
 
 **Fix (any stack).**
 
-Optional. Add a plain-text or Markdown file at /llms.txt that names the site and links to its key pages. Check that the URL returns that file and not your app page.
+Optional. Add a Markdown file at /llms.txt that starts with an H1 with the site name (`# Name`), then a short summary and links to the key pages. Check that the URL returns that file and not your app page.
 
 **Cloudflare / Vercel.** Static file in public/ works identically on Cloudflare Pages and Vercel.
 
-**How to verify.** GET /llms.txt -> assert 200, Content-Type text/plain, body starts with `#` and contains at least one Markdown link `[text](url)` to a real (200) page.
+**How to verify.** GET /llms.txt -> assert a real text or Markdown file (not the app's HTML page) with at least one Markdown H1 (`# Name`), the same test Lighthouse runs in its Agentic Browsing category. Absent = optional, not a fault.
 
 **Common mistakes.** Overstating SEO value; dumping all pages instead of a curated subset; serving as text/html; linking to 404/redirect URLs; making llms-full.txt excessively large (>~5 MB).
 
@@ -1895,7 +1899,7 @@ Local imports: Astro infers width/height automatically. Public-folder images: pa
 
 **Cloudflare / Vercel.** No platform difference — this is a build-time HTML output check.
 
-**How to verify.** Parse rendered HTML: document.querySelectorAll('img') with a missing width or height attribute (and no inline aspect-ratio) should be empty. Run Lighthouse --only-audits=cls and assert CLS < 0.1.
+**How to verify.** Parse rendered HTML: document.querySelectorAll('img') with a missing width or height attribute (and no inline aspect-ratio) should be empty. Run Lighthouse --only-audits=cls and assert CLS < 0.1. The space can also be reserved in CSS (an `aspect-ratio` on the image or its wrapper), so missing attributes alone are a warning; Lighthouse's "Image elements have explicit width and height" audit is the proof.
 
 **Common mistakes.** Public-folder images without explicit dimensions; CSS width: auto overriding the HTML aspect-ratio hint; inferSize on a remote domain not in image.domains/remotePatterns (silently no-ops).
 
@@ -1939,7 +1943,7 @@ On the hero <Image /> or <Picture />, set priority={true} (Astro v5.10+), which 
 
 **Cloudflare / Vercel.** Both Cloudflare Pages and Vercel respect these attributes; no extra config needed.
 
-**How to verify.** Parse rendered HTML: the LCP <img> must NOT have loading='lazy' and SHOULD have fetchpriority='high'; assert document.querySelectorAll('img[fetchpriority="high"]').length === 1 and it is the visual LCP candidate. Lighthouse audit 'lcp-lazy-loaded' must report 0 violations.
+**How to verify.** Parse rendered HTML: the LCP <img> must NOT have loading='lazy' and SHOULD have fetchpriority='high'; assert document.querySelectorAll('img[fetchpriority="high"]').length === 1 and it is the visual LCP candidate. Lighthouse audit 'lcp-lazy-loaded' must report 0 violations. The LCP element is not always the first <img>: it can be an SVG <image> or a CSS background. A `<link rel=preload as=image>` in the head counts as early discovery; Lighthouse's "LCP request discovery" names the real element.
 
 **Common mistakes.** Wrapping the hero in a generic component that applies lazy by default; applying priority/fetchpriority to a logo or every image 'just in case'.
 
@@ -2431,6 +2435,30 @@ In astro.config.mjs: adapter: vercel({ isr: { expiration: 3600, exclude: ['/site
 
 ---
 
+### 🟡 Images and other static files are cached for 30 days or more
+
+`performance-static-assets-cache-lifetime` · **Medium** · stage: `pre-launch` · 🤖 automatable · check: `http_header`
+
+**What.** Image files (and fonts) must be served with a long Cache-Control max-age, 30 days or more, or `immutable` when the file name carries a content hash.
+
+**Why it matters.** With a short cache lifetime a returning visitor downloads every image again. Lighthouse reports it as "Use efficient cache lifetimes" with the wasted bytes; on image-heavy pages that is often the largest saving in the report.
+
+**Fix (Astro).**
+
+Set a long cache lifetime for static image and font paths at the host or CDN, for example `Cache-Control: public, max-age=31536000, immutable` for files with a hash in the name and `max-age=2592000` or more for the others. On Vercel use `headers` in vercel.json; on Cloudflare Pages use the `_headers` file. Change the file name when the image changes.
+
+**Fix (any stack).**
+
+Set a long cache lifetime for static image and font paths at the host or CDN, for example `Cache-Control: public, max-age=31536000, immutable` for files with a hash in the name and `max-age=2592000` or more for the others. On Vercel use `headers` in vercel.json; on Cloudflare Pages use the `_headers` file. Change the file name when the image changes.
+
+**How to verify.** HEAD up to 8 image URLs from the homepage (preloaded image, <img src>, SVG <image href>) -> read Cache-Control -> warn when max-age is under 2,592,000 seconds and the response is not `immutable`.
+
+**Common mistakes.** A long cache on /_astro/ or /_next/static/ only, while images in /public keep the platform default; a one-day max-age left from development.
+
+**Sources.** <https://developer.chrome.com/docs/performance/insights/cache> · <https://web.dev/articles/http-cache>
+
+---
+
 ### ⚪ Consider content-visibility:auto for large off-screen sections
 
 `performance-content-visibility-offscreen` · **Low** · stage: `build` · 👤 manual · check: `manual`
@@ -2700,6 +2728,30 @@ Set codec defaults in astro.config.mjs: image: { service: { entrypoint: 'astro/a
 **Common mistakes.** Omitting the xmlns:image declaration (invalid sitemap); listing images blocked by robots.txt; including cross-domain images without a Sitemap declaration on that domain; including decorative images.
 
 **Sources.** <https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps> · <https://docs.astro.build/en/guides/integrations-guide/sitemap/>
+
+---
+
+### 🟡 No oversized image files on the page (each under about 200 KiB)
+
+`images-file-size-reasonable` · **Medium** · stage: `build` · 🤖 automatable · check: `http_header`
+
+**What.** The image files a page loads should each be under about 200 KiB. A hero image can be the exception, but not by much; nothing should be near 1 MB.
+
+**Why it matters.** The largest image is usually the LCP element, and its download time is most of the LCP on a phone. Lighthouse reports the waste as "Improve image delivery".
+
+**Fix (Astro).**
+
+Resize each image to the largest size it is shown at, export it as WebP or AVIF at quality 60 to 80, and give <img> a `srcset` with smaller widths so phones download a smaller file. In Astro use <Image>/<Picture> from astro:assets with `widths` and `sizes`.
+
+**Fix (any stack).**
+
+Resize each image to the largest size it is shown at, export it as WebP or AVIF at quality 60 to 80, and give <img> a `srcset` with smaller widths so phones download a smaller file.
+
+**How to verify.** HEAD up to 8 image URLs from the homepage -> read Content-Length -> warn over 200 KiB, fail when one is over 1 MiB. This measures the file in `src`; a `srcset` can serve a smaller file to small screens.
+
+**Common mistakes.** A 1600px or 2400px file as the default `src`; PNG photos; quality 100; one huge image reused for the hero and for thumbnails.
+
+**Sources.** <https://developer.chrome.com/docs/performance/insights/image-delivery> · <https://web.dev/articles/optimize-lcp>
 
 ---
 
@@ -3045,6 +3097,10 @@ Maintain a redirect map (astro.config.mjs redirects with an adapter, public/_red
 
 Build the canonical from `new URL(Astro.url.pathname, Astro.site).href`, which drops all query strings by design — never use Astro.url.href. Do not emit parameterized URLs in social/share <link>/<a> tags or in the sitemap. For pagination, give numbered pages their own real paths (/blog/2/) each self-canonicalizing (Google dropped rel=next/prev support in 2019).
 
+**Fix (any stack).**
+
+Keep a canonical tag on every page that points to the clean URL without tracking, sort or filter parameters. Do not put parameter URLs in the sitemap or in internal links.
+
 **How to verify.** GET a page with `?utm_source=test&sort=price` -> assert the canonical href has no `?`. Fetch the sitemap and assert no <loc> contains `utm_`, `gclid`, `fbclid`, `sid=`, or other params.
 
 **Common mistakes.** Setting canonical from Astro.url.href (carries the incoming query string in SSR, e.g. when QA opens a UTM share link); sharing modal/print URLs via social meta tags.
@@ -3114,6 +3170,30 @@ Name all files/folders in src/pages/ lowercase with hyphens. For CMS slugs norma
 **Common mistakes.** snake_case or mixed-case slugs from a headless CMS used unnormalized; component-style filenames like BlogPost.astro producing /BlogPost; concatenating Astro.site (which ends in /) with a leading-slash path producing //.
 
 **Sources.** <https://developers.google.com/search/docs/crawling-indexing/url-structure> · <https://vercel.com/docs/redirects> · <https://devdreaming.com/blogs/seo-friendly-urls-developer-guide-2025>
+
+---
+
+### 🟠 Every other address of the site leads to one main URL (http, www, /index.html, parameters, slash form)
+
+`urls-no-duplicate-url-versions` · **High** · stage: `pre-launch` · 🤖 automatable · check: `redirect`
+
+**What.** The same page must not be reachable as an indexable copy under another address: the http:// version, the www or non-www twin, /index.html, a URL with a tracking parameter, or the other trailing-slash form. Each of these must redirect to the main URL with a 301/308, or (for parameters and /index.html) name the main URL in its canonical tag.
+
+**Why it matters.** Each address that answers 200 with its own content is a second copy of the site. Search engines then split links and ranking signals between the copies and choose a version to show on their own. A canonical tag is a hint; a redirect is a rule. Chains of two or more redirects waste crawl requests and slow the first visit.
+
+**Fix (Astro).**
+
+Choose one main form: https, one host (www or not), one slash form. At the host or CDN, redirect every other host and protocol straight to it with a 301 or 308, in one hop. Keep a self-referencing canonical on every page so that /index.html and parameter URLs point to the clean URL.
+
+**Fix (any stack).**
+
+Choose one main form: https, one host (www or not), one slash form. At the host or CDN, redirect every other host and protocol straight to it with a 301 or 308, in one hop. Keep a self-referencing canonical on every page so that /index.html and parameter URLs point to the clean URL.
+
+**How to verify.** Request each variant with redirects not followed and walk the chain: http://host/, https://other-host/, http://other-host/, /index.html, /?utm_source=test, and one inner page in the other trailing-slash form -> each must end on the main URL after one redirect, or answer 200 with a canonical that equals the main URL. A variant that answers 200 with no canonical, or with a canonical to itself, is a duplicate.
+
+**Common mistakes.** http://www redirects to https://www and then to the apex (two hops); the www host serves the site with no redirect; both /page and /page/ answer 200; a platform default domain (*.vercel.app, *.pages.dev) serves a full copy.
+
+**Sources.** <https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls> · <https://developers.google.com/search/docs/crawling-indexing/301-redirects>
 
 ---
 

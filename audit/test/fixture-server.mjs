@@ -44,6 +44,9 @@ const ROBOTS = {
  *   trainingonly robots.txt blocks only the AI training crawlers
  *   firewall     the server answers AI crawler user agents with 403
  *   wronghost    the sitemap lists URLs on another host
+ *   images       like `clean`, with a hero in an SVG <image> that is preloaded, lazy
+ *                thumbnails sized by a wrapper's aspect-ratio, a 300 KiB image cached
+ *                for one day, and an llms.txt with no heading
  */
 export function startSite(mode) {
   const hits = [];
@@ -63,9 +66,23 @@ export function startSite(mode) {
     if (path === '/robots.txt') return send(200, 'text/plain', (ROBOTS[mode] || ROBOTS.clean)(base));
     if (path === '/sitemap.xml') return send(200, 'application/xml', sitemapXml(mode === 'wronghost' ? 'https://my-app-preview.example.invalid' : base));
     if (path === '/llms.txt' && mode === 'clean') return send(200, 'text/plain', '# Acme\n\n- [Pricing](/pricing)\n');
+    if (path === '/llms.txt' && mode === 'images') return send(200, 'text/plain', 'Acme makes invoices. See /pricing.\n');
+    if (mode === 'images' && path.startsWith('/img/')) {
+      const body = Buffer.alloc(path.includes('hero') ? 300 * 1024 : 40 * 1024, 1);
+      res.writeHead(200, { 'content-type': 'image/webp', 'content-length': body.length, 'cache-control': 'public, max-age=86400' });
+      return res.end(req.method === 'HEAD' ? undefined : body);
+    }
     if (!PATHS.includes(path)) return send(404, 'text/html', '<html><body><h1>Not found</h1></body></html>');
     const noindex = mode === 'botblock' && (path === '/blog/second' || path === '/docs/setup');
-    return send(200, 'text/html; charset=utf-8', page(base, path, { noindex }));
+    let html = page(base, path, { noindex });
+    if (mode === 'images' && path === '/') {
+      html = html
+        .replace('</head>', '<link rel="preload" as="image" href="/img/hero.webp" fetchpriority="high"></head>')
+        .replace('<main>', '<main><svg viewBox="0 0 1440 900" role="img" aria-label="Hero"><image href="/img/hero.webp" width="1000" height="750" /></svg>'
+          + '<div style="aspect-ratio:3/2;overflow:hidden"><img src="/img/thumb-1.webp" alt="One" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>'
+          + '<div style="aspect-ratio:3/2;overflow:hidden"><img src="/img/thumb-2.webp" alt="Two" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>');
+    }
+    return send(200, 'text/html; charset=utf-8', html);
   });
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {

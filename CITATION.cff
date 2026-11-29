@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: SEO Launch Kit
+message: "If you use this kit, an attribution link to Maark (https://www.maark.ai) is appreciated."
+type: software
+authors:
+  - given-names: "Tryggvi Rafn"
+    family-names: "Sigurbjarnarson"
+    website: "https://x.com/ecomtryggvi"
+  - name: "Maark"
+    website: "https://www.maark.ai"
+url: "https://nordicaseo.github.io/astro-seo-launch-kit/"
+repository-code: "https://github.com/nordicaseo/astro-seo-launch-kit"
+license: MIT
+keywords:
+  - astro
+  - seo
+  - checklist
+  - core-web-vitals
+  - cloudflare
+  - vercel

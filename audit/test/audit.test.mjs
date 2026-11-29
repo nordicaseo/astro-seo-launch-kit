@@ -164,3 +164,43 @@ test('a sitemap that lists another host fails', async () => {
   // The audit must not send requests to the other host.
   assert.ok(site.hits.every((h) => !h.path.includes('example.invalid')));
 });
+
+// ------------------------------------------------------------------ duplicate versions of the site
+test('clean site: the other addresses do not serve a copy', async () => {
+  const { r } = await audit('clean');
+  assert.notEqual(r['urls-no-duplicate-url-versions'].status, 'fail');
+  assert.match(r['urls-no-duplicate-url-versions'].evidence, /index\.html/);
+  assert.equal(r['urls-parameters-handled'].status, 'pass');
+});
+
+test('a site that serves every address with no canonical has duplicate versions', async () => {
+  const { r } = await audit('spa');
+  const c = r['urls-no-duplicate-url-versions'];
+  assert.equal(c.status, 'fail');
+  assert.match(c.evidence, /FAIL\s+\/index\.html/);
+  assert.equal(r['urls-parameters-handled'].status, 'fail');
+});
+
+// ------------------------------------------------------------------ images (lessons from PageSpeed Insights)
+test('images sized by a wrapper with aspect-ratio are not reported as unsized', async () => {
+  const { r } = await audit('images');
+  assert.equal(r['performance-img-explicit-dimensions'].status, 'pass');
+});
+
+test('a preloaded hero image passes, also when the first <img> is a lazy thumbnail', async () => {
+  const { r } = await audit('images');
+  assert.equal(r['performance-lcp-image-priority'].status, 'pass');
+});
+
+test('short image cache lifetime and oversized image files are reported', async () => {
+  const { r } = await audit('images');
+  assert.equal(r['performance-static-assets-cache-lifetime'].status, 'warn');
+  assert.match(r['performance-static-assets-cache-lifetime'].evidence, /max-age=86400/);
+  assert.equal(r['images-file-size-reasonable'].status, 'warn');
+  assert.match(r['images-file-size-reasonable'].evidence, /hero\.webp/);
+});
+
+test('an llms.txt with no Markdown H1 is a warning', async () => {
+  const { r } = await audit('images');
+  assert.equal(r['crawlability-llms-txt-optional'].status, 'warn');
+});

@@ -2,7 +2,7 @@
 // to a function (ctx) -> { status, detail, evidence? }.
 // status: 'pass' | 'fail' | 'warn' | 'manual' | 'skip'
 // Rules with no entry here are resolved by the runner (manual / lighthouse / skip).
-import { get, abs, isPlatformDefaultDomain, looksLikeHtml, isRealFile, HASHED_ASSET } from './util.mjs';
+import { get, abs, isPlatformDefaultDomain, looksLikeHtml, isRealFile, sameUrl, HASHED_ASSET } from './util.mjs';
 import {
   metaMap, metaAll, canonical, jsonLd, jsonLdNodes, hasSchemaType,
   images, headings, linkRel, domSize, attr, txt, pageSignals, robotsDirectives,
@@ -273,7 +273,10 @@ export const CHECKS = {
   'crawlability-no-deprecated-rich-result-schema': (ctx) => deprecatedSchema(ctx),
   'crawlability-llms-txt-optional': async (ctx) => {
     const r = await get(ctx.origin + '/llms.txt');
-    return isRealFile(r) ? pass('/llms.txt is present.') : manual('Optional: add /llms.txt to guide AI assistants to your key content.');
+    if (!isRealFile(r)) return manual('Optional: add /llms.txt to guide AI assistants to your key content.');
+    // The format is a Markdown file with at least one H1 ("# Name"). Lighthouse checks the same.
+    if (!/^#\s+\S/m.test(r.body)) return warn('/llms.txt exists but has no Markdown H1 heading ("# Site name"). The format is a Markdown file with at least one H1.');
+    return pass('/llms.txt is present and has a Markdown H1.');
   },
 
   // ------------------------------------------------------------------ metadata
@@ -402,13 +405,26 @@ export const CHECKS = {
   // ------------------------------------------------------------------ performance
   'performance-img-explicit-dimensions': (ctx) => imgDimensions(ctx),
   'performance-lcp-image-priority': (ctx) => {
-    const imgs = images(ctx.homepage.root);
+    // Lighthouse knows the real LCP element (it can be an <img>, an SVG <image>
+    // or a CSS background). Its verdict overrules a reading of the HTML.
+    const lh = ctx.psi?.lab?.lcpDiscovery;
+    if (lh && lh.score !== null) {
+      return lh.score >= 0.9
+        ? pass('Lighthouse: the LCP image is in the HTML, is not lazy-loaded and is prioritized.')
+        : fail('Lighthouse: the LCP image is lazy-loaded, is not discoverable in the HTML, or has no fetchpriority="high".');
+    }
+    const root = ctx.homepage.root;
+    const preload = linkRel(root, 'preload').find((l) => (l.getAttribute('as') || '') === 'image');
+    const imgs = images(root);
+    if (preload) {
+      const high = (attr(preload, 'fetchpriority') || '').toLowerCase() === 'high';
+      return pass(`The page preloads its hero image${high ? ' with fetchpriority="high"' : ''}, so the browser finds it early.`, preload.getAttribute('href') || preload.getAttribute('imagesrcset'));
+    }
     if (!imgs.length) return manual('No <img> elements on the homepage.');
     const first = imgs[0];
-    const loading = (attr(first, 'loading') || '').toLowerCase();
-    const fp = (attr(first, 'fetchpriority') || '').toLowerCase();
-    if (loading === 'lazy') return fail('The first/hero image is lazy-loaded — this delays LCP. Make the LCP image eager with fetchpriority="high".', attr(first, 'src'));
-    if (fp !== 'high') return warn('The likely LCP image has no fetchpriority="high" (recommended for the hero image).', attr(first, 'src'));
+    const note = ' The LCP element is not always the first <img> (it can be an SVG or CSS image); PageSpeed Insights names it.';
+    if ((attr(first, 'loading') || '').toLowerCase() === 'lazy') return warn('The first image in the HTML is lazy-loaded. If it is the hero (LCP) image, this delays LCP: load it eagerly with fetchpriority="high".' + note, attr(first, 'src'));
+    if ((attr(first, 'fetchpriority') || '').toLowerCase() !== 'high') return warn('The first image in the HTML has no fetchpriority="high" (recommended if it is the hero image).' + note, attr(first, 'src'));
     return pass('The first image is eager with fetchpriority="high".');
   },
   'performance-lcp-preload-link': (ctx) => {
@@ -765,6 +781,8 @@ function psiScore(ctx) {
 }
 function psiRenderBlock(ctx) {
   if (!ctx.psi) return needPsi();
+  const s = ctx.psi.lab.renderBlocking;
+  if (s && s.score !== null) return s.score >= 0.9 ? pass('No render-blocking requests flagged by Lighthouse.') : warn(`Lighthouse found render-blocking requests${s.text ? ` (${s.text})` : ''}.`);
   const n = ctx.psi.lab.renderBlockingItems;
   if (!n) return pass('No render-blocking resources flagged by Lighthouse.');
   return warn(`${n} render-blocking resource(s) (~${Math.round(ctx.psi.lab.renderBlockingMs || 0)}ms potential savings).`);
@@ -796,8 +814,9 @@ function belowFoldLazy(ctx) {
 Object.assign(CHECKS, {
   'urls-no-redirect-chains': (ctx) => {
     const homeHops = ctx.homepage.redirectChain?.length || 0;
-    const probes = [ctx.redirects.httpToHttps, ctx.redirects.wwwVariant, ctx.redirects.trailingSlash].filter((p) => p?.tested);
     if (homeHops > 1) return fail(`Homepage resolves through ${homeHops} redirect hops.`);
+    const chains = (ctx.variants || []).filter((v) => v.hops >= 2);
+    if (chains.length) return warn(`${chains.length} address(es) need 2 or more redirects to reach the main URL. Redirect each one straight to the final URL.`, list(chains.map((v) => `${v.url}  ->  ${v.chain.join(' -> ')}  ->  ${v.finalUrl}`)));
     return pass('Tested redirects resolve in a single hop.');
   },
   'urls-redirect-type-correct': (ctx) => {
@@ -881,14 +900,36 @@ function h1Check(ctx) {
   if (offenders.length) return warn('Pages without exactly one H1.', offenders.join('\n'));
   return pass(`Every sampled page has exactly one H1 (${htmlPages(ctx).length} checked).`);
 }
+// True when the HTML shows that the image's box is known before it loads:
+// width + height attributes, an inline aspect-ratio, or a fixed inline height,
+// on the image or on a near ancestor (a common pattern is a wrapper with
+// aspect-ratio and an image at 100% x 100%).
+function reservesSpace(img) {
+  if (img.getAttribute('width') && img.getAttribute('height')) return true;
+  let el = img;
+  for (let depth = 0; depth < 4 && el && el.getAttribute; depth++, el = el.parentNode) {
+    const st = el.getAttribute('style') || '';
+    if (/aspect-ratio\s*:/i.test(st)) return true;
+    const h = st.match(/(?:^|;)\s*height\s*:\s*([^;]+)/i);
+    if (h && !/%|auto/i.test(h[1]) && depth > 0) return true;
+    const w = st.match(/(?:^|;)\s*width\s*:\s*([^;]+)/i);
+    if (h && w && !/%|auto/i.test(h[1]) && !/%|auto/i.test(w[1])) return true;
+  }
+  return false;
+}
 function imgDimensions(ctx) {
+  // Lighthouse measures the layout in a browser, so its verdict overrules the HTML.
+  const lh = ctx.psi?.lab?.unsizedImages;
+  if (lh && lh.score !== null) {
+    return lh.score >= 0.9
+      ? pass('Lighthouse: image elements have an explicit width and height.')
+      : fail(`Lighthouse: ${lh.items ?? 'some'} image(s) have no explicit width and height — a layout-shift (CLS) risk.`);
+  }
   const imgs = images(ctx.homepage.root);
   if (!imgs.length) return manual('No images on the homepage.');
-  const missing = imgs.filter((i) => !(i.getAttribute('width') && i.getAttribute('height')) && !/aspect-ratio/i.test(i.getAttribute('style') || ''));
-  if (missing.length) return missing.length > imgs.length / 2
-    ? fail(`${missing.length}/${imgs.length} images lack explicit width/height — a CLS risk.`)
-    : warn(`${missing.length}/${imgs.length} images lack explicit width/height.`);
-  return pass(`All ${imgs.length} homepage images have explicit dimensions.`);
+  const missing = imgs.filter((i) => !reservesSpace(i));
+  if (!missing.length) return pass(`All ${imgs.length} homepage images reserve their space (width/height attributes or a CSS aspect-ratio).`);
+  return warn(`${missing.length}/${imgs.length} images have no width/height attributes and no inline aspect-ratio. A stylesheet can still reserve the space, so this is not proof of a layout shift: confirm with PageSpeed Insights ("Image elements have explicit width and height").`, list(missing.map((i) => i.getAttribute('src') || '(no src)'), 5));
 }
 function altTextCheck(ctx) {
   const imgs = images(ctx.homepage.root);
@@ -912,3 +953,55 @@ function deprecatedSchema(ctx) {
   if (found.size) return warn(`Deprecated rich-result schema in use: ${[...found].join(', ')} (Google retired these rich results for most sites).`);
   return pass('No deprecated FAQPage/HowTo rich-result schema relied upon.');
 }
+
+// Checks learned from comparing the auditor with a PageSpeed Insights run.
+const kib = (bytes) => `${Math.round(bytes / 1024)} KiB`;
+Object.assign(CHECKS, {
+  'performance-static-assets-cache-lifetime': (ctx) => {
+    const items = ctx.imageProbe?.items || [];
+    if (!items.length) return manual('No homepage image could be fetched to read its cache lifetime.');
+    const month = 30 * 24 * 3600;
+    const short = items.filter((i) => !i.immutable && (i.maxAge === null || i.maxAge < month));
+    if (!short.length) return pass(`All ${items.length} homepage images checked are cached for 30 days or more.`);
+    return warn(`${short.length} of ${items.length} homepage images are cached for less than 30 days. A returning visitor downloads them again.`, list(short.map((i) => `${i.url}  ->  ${i.cacheControl || '(no cache-control)'}`)));
+  },
+  'images-file-size-reasonable': (ctx) => {
+    const items = (ctx.imageProbe?.items || []).filter((i) => i.bytes);
+    if (!items.length) return manual('No homepage image size could be read.');
+    const big = items.filter((i) => i.bytes > 200 * 1024).sort((a, b) => b.bytes - a.bytes);
+    const line = (i) => `${kib(i.bytes)}  ${i.url}`;
+    if (big.some((i) => i.bytes > 1024 * 1024)) return fail(`${big.length} of ${items.length} homepage images are over 200 KiB, and the largest is ${kib(big[0].bytes)}. Large images are the most common cause of a slow LCP.`, list(big.map(line)));
+    if (big.length) return warn(`${big.length} of ${items.length} homepage images are over 200 KiB (largest ${kib(big[0].bytes)}). Resize or compress them; this is the file in \`src\`, a \`srcset\` can serve a smaller one to phones.`, list(big.map(line)));
+    return pass(`All ${items.length} homepage images checked are under 200 KiB.`);
+  },
+  'urls-no-duplicate-url-versions': (ctx) => {
+    const vs = ctx.variants || [];
+    if (!vs.length) return manual('The URL variants were not tested.');
+    const rows = vs.map((v) => {
+      const hostKind = v.kind === 'http' || v.kind === 'www' || v.kind === 'http+www' || v.kind === 'slash';
+      let level = 'ok', text;
+      if (v.status === 0) text = 'does not answer (no copy of the site there)';
+      else if (v.status >= 400) text = `HTTP ${v.status} (no copy of the site there)`;
+      else if (v.status >= 300) { level = 'warn'; text = `redirects (${v.chain.join(' -> ')}) but does not end on a page`; }
+      else if (v.redirectsToMain) { text = `redirects (${v.chain.join(' -> ')}) to the main URL`; if (v.hops >= 2) { level = 'warn'; text += `, in ${v.hops} hops`; } }
+      else if (v.canonicalToMain) {
+        if (hostKind) { level = 'warn'; text = `answers 200 at ${v.finalUrl}; only its canonical tag points to the main URL (a redirect is stronger)`; }
+        else text = 'answers 200, and its canonical tag points to the main URL';
+      } else { level = 'fail'; text = `answers 200 at ${v.finalUrl} with ${v.canonical ? `canonical ${v.canonical}` : 'no canonical'}: a duplicate copy`; }
+      return { level, line: `${v.label.padEnd(18)} ${v.url}  ->  ${text}` };
+    });
+    const evidence = rows.map((r) => `${r.level === 'ok' ? 'ok  ' : r.level === 'warn' ? 'warn' : 'FAIL'}  ${r.line}`).join('\n');
+    const failed = rows.filter((r) => r.level === 'fail').length;
+    const warned = rows.filter((r) => r.level === 'warn').length;
+    if (failed) return fail(`${failed} other address(es) serve a copy of the site with no redirect and no canonical to the main URL. Search engines can index both.`, evidence);
+    if (warned) return warn(`${warned} other address(es) of the site are joined to the main URL in a weak way (canonical tag only, or a redirect chain).`, evidence);
+    return pass(`All ${rows.length} other addresses tested (http, www, /index.html, a tracking parameter, the other slash form) lead to one main URL.`, evidence);
+  },
+  'urls-parameters-handled': (ctx) => {
+    const v = (ctx.variants || []).find((x) => x.kind === 'parameter');
+    if (!v || v.status === 0) return manual('The parameter URL could not be tested.');
+    if (v.status >= 400) return warn(`The homepage with a tracking parameter returns HTTP ${v.status}. Links from ads and newsletters carry such parameters and must load.`, v.url);
+    if (v.redirectsToMain || v.canonicalToMain) return pass('A URL with a tracking parameter names the clean URL as its canonical (or redirects to it).');
+    return fail(`The homepage with a tracking parameter ${v.canonical ? `has the canonical ${v.canonical}` : 'has no canonical tag'}, so each parameter version can be indexed as a duplicate.`, v.url);
+  },
+});

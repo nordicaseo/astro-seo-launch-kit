@@ -1,12 +1,12 @@
 ---
 name: seo-launch-audit
-description: Audit and fix the SEO of a site before (and after) launch. Runs the SEO Launch Kit's automated auditor against a live URL — sitemap, robots.txt, indexing, content that needs JavaScript, search and AI crawlers blocked by robots.txt or a firewall, canonical tags, metadata, Open Graph, structured data, Core Web Vitals, images, redirects, accessibility, security headers — then fixes the issues in the codebase. Written for Astro on Cloudflare Pages or Vercel (full 210-point checklist); the crawl, indexing and AI-crawler checks work on any stack (Next.js, Vite/React apps, AI app builders). Use when the user asks to "check SEO", "audit my site", "can Google / ChatGPT read my site", "why is my site not indexed", "is my site ready to launch", "fix SEO", or to run a pre-launch SEO checklist.
+description: Audit and fix the SEO of a site before (and after) launch. Runs the SEO Launch Kit's automated auditor against a live URL — sitemap, robots.txt, indexing, content that needs JavaScript, search and AI crawlers blocked by robots.txt or a firewall, canonical tags, metadata, Open Graph, structured data, Core Web Vitals, images, redirects, accessibility, security headers — then fixes the issues in the codebase. Written for Astro on Cloudflare Pages or Vercel (full 213-point checklist); the crawl, indexing and AI-crawler checks work on any stack (Next.js, Vite/React apps, AI app builders). Use when the user asks to "check SEO", "audit my site", "can Google / ChatGPT read my site", "why is my site not indexed", "is my site ready to launch", "fix SEO", or to run a pre-launch SEO checklist.
 ---
 
 # SEO Audit & Fix
 
 Make a site's SEO **launch-perfect**: run the automated auditor, then close every gap it
-can't fix automatically, working from the 210-rule checklist.
+can't fix automatically, working from the 213-rule checklist.
 
 > **Run the auditor from a clone of this kit: `node audit/cli.mjs …`.** The kit is not on npm.
 > Do not `npx` a package with a similar name (`astro-seo-audit` is a different tool by a
@@ -14,10 +14,10 @@ can't fix automatically, working from the 210-rule checklist.
 
 ## What this kit contains
 
-- `seo-rules.json` — the single source of truth: 210 current, fact-checked rules (each with
+- `seo-rules.json` — the single source of truth: 213 current, fact-checked rules (each with
   `id`, `severity`, `stage`, `check_type`, `what`, `why`, `fix` (Astro-specific), `fix_plain`
   (any stack, on the rules that matter most), `how_to_check`; `astro_only` marks Astro-only rules).
-- `audit/` — a Node auditor that crawls a live URL and verifies 124 of the rules automatically.
+- `audit/` — a Node auditor that crawls a live URL and verifies 128 of the rules automatically.
 - `CHECKLIST.md` / `docs/RULES.md` — human-readable checklist and full reference.
 - `dashboard/` — an optional login dashboard that runs the auditor from a browser.
 
@@ -92,8 +92,18 @@ where each result is `{ id, title, severity, status, detail, evidence, fix, docs
 | `crawlability-no-accidental-noindex` | Pages carry noindex. The evidence lists them (all sitemap URLs are checked, up to `--max-urls`). |
 | `crawlability-sitemap-present-and-served` | No sitemap, an empty one, or its URLs are on another host (localhost, a preview domain). |
 | `crawlability-sitemap-only-indexable-canonical-urls` | Sitemap URLs that 404, redirect, are noindex, are blocked, or have a canonical to another URL. |
+| `urls-no-duplicate-url-versions` | Another address serves a copy of the site: http, the www twin, `/index.html`, a parameter URL or the other slash form answers 200 with no redirect and no canonical to the main URL. The evidence lists every variant and its redirect chain. A warning means canonical-only or a 2-hop chain. Redirects are set at the host or CDN. |
 | `crawlability-404-real-status` | Unknown URLs return 200 (the app shell or a redirect to a login page). |
 | `foundations-robots-txt-200-text-plain` | `/robots.txt` is missing, or the app answers it with an HTML page. |
+
+### Speed findings: trust Lighthouse over the HTML
+
+The auditor reads image file sizes and cache lifetimes itself (`images-file-size-reasonable`,
+`performance-static-assets-cache-lifetime`). For the LCP image, image dimensions and render-blocking
+requests it can only read the HTML, and the HTML does not show the layout: the LCP element can be an
+SVG `<image>` or a CSS background, and a stylesheet can reserve an image's space. Those results are
+warnings unless a PageSpeed key is set (`--psi-key`), in which case the Lighthouse verdict is used.
+Before you change code for one of these warnings, run PageSpeed Insights and read which element it names.
 
 ### The site is not Astro
 

@@ -4,14 +4,14 @@
   "version": "1.0.0",
   "rulesVersion": "2026-11-29",
   "counts": {
-    "total": 210,
+    "total": 213,
     "bySeverity": {
       "critical": 49,
-      "high": 99,
-      "medium": 47,
+      "high": 100,
+      "medium": 49,
       "low": 15
     },
-    "automatable": 187,
+    "automatable": 190,
     "astroOnly": 19
   },
   "sections": [
@@ -796,7 +796,8 @@
         "https://developers.openai.com/api/docs/bots",
         "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
         "https://docs.perplexity.ai/guides/bots"
-      ]
+      ],
+      "fix_plain": "Open the bot settings of your CDN or host and allow the crawlers you want. In Cloudflare, look for the \"Block AI bots\" setting, AI Crawl Control and the managed robots.txt setting, and allow the search crawlers there. On other hosts, check the firewall and bot-protection rules for user-agent blocks and for challenges on non-browser clients. Keep protection against fake copies of a crawler: that is correct behaviour."
     },
     {
       "id": "crawlability-content-images-use-img",
@@ -971,14 +972,14 @@
       "what": "Optionally provide a curated Markdown `/llms.txt` mapping the site's most important pages, and optionally `/llms-full.txt` with full content. Low effort, negligible downside; most useful for developer-tool/documentation sites.",
       "why": "Google confirmed (July 2025, Gary Illyes) it does not use llms.txt, and no major LLM provider has committed to production use as of 2026. Some AI coding assistants and developer tools do retrieve it; it has no confirmed effect on Google rankings or AI Overview citations.",
       "fix": "Create `public/llms.txt` (or `src/pages/llms.txt.ts` with `export const prerender = true`) starting with an H1, a one-line blockquote description, and a curated list of Markdown links to real pages. For llms-full.txt, render content to plain Markdown with `Content-Type: text/plain; charset=utf-8`.",
-      "how_to_check": "GET /llms.txt -> assert 200, Content-Type text/plain, body starts with `#` and contains at least one Markdown link `[text](url)` to a real (200) page.",
+      "how_to_check": "GET /llms.txt -> assert a real text or Markdown file (not the app's HTML page) with at least one Markdown H1 (`# Name`), the same test Lighthouse runs in its Agentic Browsing category. Absent = optional, not a fault.",
       "common_mistakes": "Overstating SEO value; dumping all pages instead of a curated subset; serving as text/html; linking to 404/redirect URLs; making llms-full.txt excessively large (>~5 MB).",
       "platform_notes": "Static file in public/ works identically on Cloudflare Pages and Vercel.",
       "sources": [
         "https://llmstxt.org/",
         "https://www.itechmanthra.com/blog/google-says-normal-seo-works-for-ranking-in-ai-overviews-and-llms-txt-wont-be-used/"
       ],
-      "fix_plain": "Optional. Add a plain-text or Markdown file at /llms.txt that names the site and links to its key pages. Check that the URL returns that file and not your app page."
+      "fix_plain": "Optional. Add a Markdown file at /llms.txt that starts with an H1 with the site name (`# Name`), then a short summary and links to the key pages. Check that the URL returns that file and not your app page."
     },
     {
       "id": "crawlability-prefetch-strategy-appropriate",
@@ -1640,7 +1641,7 @@
       "what": "All <img> elements must carry numeric width and height attributes (or an astro:assets layout prop) so the browser can compute the intrinsic aspect ratio and reserve space before the image downloads.",
       "why": "Without dimensions, browsers render images at 0x0 until download completes, then reflow — a primary CLS source. The 2025 Web Almanac reports 62% of mobile pages (65% desktop) still have at least one unsized image.",
       "fix": "Local imports: Astro infers width/height automatically. Public-folder images: pass width/height explicitly. Remote images: pass width+height, or inferSize={true} (build-time request), or layout='constrained'|'full-width'|'fixed' (stable since v5.10) which auto-generates sizes/srcset. In CSS pair with img { height: auto; max-width: 100%; } — never width: auto, which overrides the aspect-ratio hint.",
-      "how_to_check": "Parse rendered HTML: document.querySelectorAll('img') with a missing width or height attribute (and no inline aspect-ratio) should be empty. Run Lighthouse --only-audits=cls and assert CLS < 0.1.",
+      "how_to_check": "Parse rendered HTML: document.querySelectorAll('img') with a missing width or height attribute (and no inline aspect-ratio) should be empty. Run Lighthouse --only-audits=cls and assert CLS < 0.1. The space can also be reserved in CSS (an `aspect-ratio` on the image or its wrapper), so missing attributes alone are a warning; Lighthouse's \"Image elements have explicit width and height\" audit is the proof.",
       "common_mistakes": "Public-folder images without explicit dimensions; CSS width: auto overriding the HTML aspect-ratio hint; inferSize on a remote domain not in image.domains/remotePatterns (silently no-ops).",
       "platform_notes": "No platform difference — this is a build-time HTML output check.",
       "sources": [
@@ -1679,7 +1680,7 @@
       "what": "The image that will be the LCP element must use loading='eager' (never loading='lazy') and carry fetchpriority='high', and only one image per page should be marked high priority.",
       "why": "Lazy-loading the LCP image is the single largest avoidable LCP regression (the ~16-17% of pages doing it per the 2025 Web Almanac); fetchpriority='high' cuts LCP by 200-800 ms by promoting it past competing scripts/fonts. Multiple high-priority images compete and cancel the benefit.",
       "fix": "On the hero <Image /> or <Picture />, set priority={true} (Astro v5.10+), which atomically applies loading='eager', fetchpriority='high', and decoding='sync'. Do not set priority on more than one image per page, and do not apply a global lazy default to above-the-fold images.",
-      "how_to_check": "Parse rendered HTML: the LCP <img> must NOT have loading='lazy' and SHOULD have fetchpriority='high'; assert document.querySelectorAll('img[fetchpriority=\"high\"]').length === 1 and it is the visual LCP candidate. Lighthouse audit 'lcp-lazy-loaded' must report 0 violations.",
+      "how_to_check": "Parse rendered HTML: the LCP <img> must NOT have loading='lazy' and SHOULD have fetchpriority='high'; assert document.querySelectorAll('img[fetchpriority=\"high\"]').length === 1 and it is the visual LCP candidate. Lighthouse audit 'lcp-lazy-loaded' must report 0 violations. The LCP element is not always the first <img>: it can be an SVG <image> or a CSS background. A `<link rel=preload as=image>` in the head counts as early discovery; Lighthouse's \"LCP request discovery\" names the real element.",
       "common_mistakes": "Wrapping the hero in a generic component that applies lazy by default; applying priority/fetchpriority to a logo or every image 'just in case'.",
       "platform_notes": "Both Cloudflare Pages and Vercel respect these attributes; no extra config needed.",
       "sources": [
@@ -2112,6 +2113,25 @@
       ]
     },
     {
+      "id": "performance-static-assets-cache-lifetime",
+      "section": "performance",
+      "title": "Images and other static files are cached for 30 days or more",
+      "severity": "medium",
+      "stage": "pre-launch",
+      "automatable": true,
+      "check_type": "http_header",
+      "what": "Image files (and fonts) must be served with a long Cache-Control max-age, 30 days or more, or `immutable` when the file name carries a content hash.",
+      "why": "With a short cache lifetime a returning visitor downloads every image again. Lighthouse reports it as \"Use efficient cache lifetimes\" with the wasted bytes; on image-heavy pages that is often the largest saving in the report.",
+      "fix": "Set a long cache lifetime for static image and font paths at the host or CDN, for example `Cache-Control: public, max-age=31536000, immutable` for files with a hash in the name and `max-age=2592000` or more for the others. On Vercel use `headers` in vercel.json; on Cloudflare Pages use the `_headers` file. Change the file name when the image changes.",
+      "how_to_check": "HEAD up to 8 image URLs from the homepage (preloaded image, <img src>, SVG <image href>) -> read Cache-Control -> warn when max-age is under 2,592,000 seconds and the response is not `immutable`.",
+      "common_mistakes": "A long cache on /_astro/ or /_next/static/ only, while images in /public keep the platform default; a one-day max-age left from development.",
+      "sources": [
+        "https://developer.chrome.com/docs/performance/insights/cache",
+        "https://web.dev/articles/http-cache"
+      ],
+      "fix_plain": "Set a long cache lifetime for static image and font paths at the host or CDN, for example `Cache-Control: public, max-age=31536000, immutable` for files with a hash in the name and `max-age=2592000` or more for the others. On Vercel use `headers` in vercel.json; on Cloudflare Pages use the `_headers` file. Change the file name when the image changes."
+    },
+    {
       "id": "performance-content-visibility-offscreen",
       "section": "performance",
       "title": "Consider content-visibility:auto for large off-screen sections",
@@ -2344,6 +2364,25 @@
         "https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps",
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/"
       ]
+    },
+    {
+      "id": "images-file-size-reasonable",
+      "section": "images",
+      "title": "No oversized image files on the page (each under about 200 KiB)",
+      "severity": "medium",
+      "stage": "build",
+      "automatable": true,
+      "check_type": "http_header",
+      "what": "The image files a page loads should each be under about 200 KiB. A hero image can be the exception, but not by much; nothing should be near 1 MB.",
+      "why": "The largest image is usually the LCP element, and its download time is most of the LCP on a phone. Lighthouse reports the waste as \"Improve image delivery\".",
+      "fix": "Resize each image to the largest size it is shown at, export it as WebP or AVIF at quality 60 to 80, and give <img> a `srcset` with smaller widths so phones download a smaller file. In Astro use <Image>/<Picture> from astro:assets with `widths` and `sizes`.",
+      "how_to_check": "HEAD up to 8 image URLs from the homepage -> read Content-Length -> warn over 200 KiB, fail when one is over 1 MiB. This measures the file in `src`; a `srcset` can serve a smaller file to small screens.",
+      "common_mistakes": "A 1600px or 2400px file as the default `src`; PNG photos; quality 100; one huge image reused for the hero and for thumbnails.",
+      "sources": [
+        "https://developer.chrome.com/docs/performance/insights/image-delivery",
+        "https://web.dev/articles/optimize-lcp"
+      ],
+      "fix_plain": "Resize each image to the largest size it is shown at, export it as WebP or AVIF at quality 60 to 80, and give <img> a `srcset` with smaller widths so phones download a smaller file."
     },
     {
       "id": "urls-canonical-not-blocked-by-robots",
@@ -2644,7 +2683,8 @@
       "sources": [
         "https://developers.google.com/search/docs/crawling-indexing/canonicalization",
         "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
-      ]
+      ],
+      "fix_plain": "Keep a canonical tag on every page that points to the clean URL without tracking, sort or filter parameters. Do not put parameter URLs in the sitemap or in internal links."
     },
     {
       "id": "urls-redirect-type-correct",
@@ -2703,6 +2743,25 @@
         "https://vercel.com/docs/redirects",
         "https://devdreaming.com/blogs/seo-friendly-urls-developer-guide-2025"
       ]
+    },
+    {
+      "id": "urls-no-duplicate-url-versions",
+      "section": "urls",
+      "title": "Every other address of the site leads to one main URL (http, www, /index.html, parameters, slash form)",
+      "severity": "high",
+      "stage": "pre-launch",
+      "automatable": true,
+      "check_type": "redirect",
+      "what": "The same page must not be reachable as an indexable copy under another address: the http:// version, the www or non-www twin, /index.html, a URL with a tracking parameter, or the other trailing-slash form. Each of these must redirect to the main URL with a 301/308, or (for parameters and /index.html) name the main URL in its canonical tag.",
+      "why": "Each address that answers 200 with its own content is a second copy of the site. Search engines then split links and ranking signals between the copies and choose a version to show on their own. A canonical tag is a hint; a redirect is a rule. Chains of two or more redirects waste crawl requests and slow the first visit.",
+      "fix": "Choose one main form: https, one host (www or not), one slash form. At the host or CDN, redirect every other host and protocol straight to it with a 301 or 308, in one hop. Keep a self-referencing canonical on every page so that /index.html and parameter URLs point to the clean URL.",
+      "how_to_check": "Request each variant with redirects not followed and walk the chain: http://host/, https://other-host/, http://other-host/, /index.html, /?utm_source=test, and one inner page in the other trailing-slash form -> each must end on the main URL after one redirect, or answer 200 with a canonical that equals the main URL. A variant that answers 200 with no canonical, or with a canonical to itself, is a duplicate.",
+      "common_mistakes": "http://www redirects to https://www and then to the apex (two hops); the www host serves the site with no redirect; both /page and /page/ answer 200; a platform default domain (*.vercel.app, *.pages.dev) serves a full copy.",
+      "sources": [
+        "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+        "https://developers.google.com/search/docs/crawling-indexing/301-redirects"
+      ],
+      "fix_plain": "Choose one main form: https, one host (www or not), one slash form. At the host or CDN, redirect every other host and protocol straight to it with a 301 or 308, in one hop. Keep a self-referencing canonical on every page so that /index.html and parameter URLs point to the clean URL."
     },
     {
       "id": "urls-internal-links-no-redirect",

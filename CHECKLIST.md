@@ -1,6 +1,6 @@
 # 🚀 SEO Launch Checklist
 
-> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 210 checks across 11 areas, 187 of them automatable.
+> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 213 checks across 11 areas, 190 of them automatable.
 
 Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.
 
@@ -13,7 +13,7 @@ Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with t
 2. Work top-down — 🔴 items are launch blockers.
 3. For the *why*, the Astro fix, and exact verification, see [**docs/RULES.md**](./docs/RULES.md).
 
-> **At a glance:** 49 critical · 99 high · 47 medium · 15 low.
+> **At a glance:** 49 critical · 100 high · 49 medium · 15 low.
 
 ## Sections
 
@@ -21,9 +21,9 @@ Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with t
 - [Crawlability & Indexation](#crawlability-indexation) — 30 checks
 - [Metadata, Head & Social](#metadata-head-social) — 16 checks
 - [Structured Data (Schema.org)](#structured-data-schemaorg) — 16 checks
-- [Performance & Core Web Vitals](#performance-core-web-vitals) — 29 checks
-- [Images & Media](#images-media) — 10 checks
-- [URLs, Redirects & i18n](#urls-redirects-i18n) — 22 checks
+- [Performance & Core Web Vitals](#performance-core-web-vitals) — 30 checks
+- [Images & Media](#images-media) — 11 checks
+- [URLs, Redirects & i18n](#urls-redirects-i18n) — 23 checks
 - [Accessibility & Mobile UX](#accessibility-mobile-ux) — 21 checks
 - [Platform & Deployment (Cloudflare / Vercel)](#platform-deployment-cloudflare-vercel) — 19 checks
 - [Analytics, Monitoring & Trust](#analytics-monitoring-trust) — 17 checks
@@ -86,7 +86,7 @@ Whether search engines can find, fetch, and index your pages: robots.txt, sitema
 - [ ] 🟡 **Sitemap XML is UTF-8 encoded with properly escaped URLs** — GET /sitemap-0.xml -> run through an XML parser (xmllint/DOMParser) -> assert 0 parse errors and UTF-8 charset (or absent, which defaults to UTF-8). <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Non-HTML files use X-Robots-Tag for indexing control** — curl -I each non-HTML URL meant to be noindexed -> assert the `X-Robots-Tag` response header contains `noindex`. <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **Large sites (10k+ pages) block crawl-budget-wasting URLs** — Crawl the site and count URLs bearing ?sort=, ?order=, ?ref=, ?session= -> assert each is robots-blocked or canonicalized to the parameter-free URL. <sub>`post-launch` · 👤</sub>
-- [ ] ⚪ **llms.txt (and optional llms-full.txt) for AI/LLM guidance** — GET /llms.txt -> assert 200, Content-Type text/plain, body starts with `#` and contains at least one Markdown link `[text](url)` to a real (200) page. <sub>`pre-launch` · 🤖</sub>
+- [ ] ⚪ **llms.txt (and optional llms-full.txt) for AI/LLM guidance** — GET /llms.txt -> assert a real text or Markdown file (not the app's HTML page) with at least one Markdown H1 (`# Name`), the same test Lighthouse runs in its Agentic Browsing cate… <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **Prefetch strategy is appropriate for site size and SSR cost** — Load a content-heavy page (50+ links) with DevTools Network open and count prefetch requests on load; with 'viewport' only visible-link requests should appear (far fewer than 'loa… <sub>`pre-launch` · 👤</sub>
 
 ## Metadata, Head & Social
@@ -162,6 +162,7 @@ The speed and stability signals Google measures from real users: LCP, INP, and C
 - [ ] 🟡 **RUM with web-vitals attribution / LoAF is set up for INP root-cause monitoring** — After interaction, confirm the analytics payload contains longAnimationFrameEntries with duration and scripts; in DevTools Performance, record an interaction and confirm the 'Long… <sub>`post-launch` · 👤</sub>
 - [ ] 🟡 **No unnecessary redirect chains on the critical path** — curl -sI -L --max-redirs 10 -w '%{num_redirects}' <URL> -o /dev/null must return 0 or 1; for the LCP image, curl -sI -L <IMAGE_URL> should show a single HTTP response. <sub>`post-launch` · 🤖</sub>
 - [ ] 🟡 **Vercel ISR does not serve SEO-critical pages indefinitely stale** — curl -sI https://example.com/some-page | grep -i x-vercel-cache (HIT/MISS, not BYPASS) and curl ... <sub>`post-launch` · 🤖</sub>
+- [ ] 🟡 **Images and other static files are cached for 30 days or more** — HEAD up to 8 image URLs from the homepage (preloaded image, <img src>, SVG <image href>) -> read Cache-Control -> warn when max-age is under 2,592,000 seconds and the response is… <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **Consider content-visibility:auto for large off-screen sections** — curl -sL <URL> | grep 'content-visibility' to confirm it is applied to appropriate sections; in DevTools Rendering with Paint flashing, off-screen sections should only flash on en… <sub>`build` · 👤</sub>
 - [ ] ⚪ **Astro prefetch (and optional client prerender) enabled for instant internal navigation** — Confirm prefetch is not false in astro.config.mjs; in rendered HTML check for data-astro-prefetch attributes (and a <script type=speculationrules> tag in Chromium builds when clie… <sub>`build` · 🤖 · 🅰️</sub>
 
@@ -179,6 +180,7 @@ Fast, accessible, indexable media via astro:assets: explicit dimensions, modern 
 - [ ] 🟡 **Image filenames are descriptive and kebab-cased** — Crawl all img src / source srcset URLs, extract the filename stem (before the hash), and assert it matches /^[a-z][a-z0-9-]{2,}\.(avif|webp|jpg|jpeg|png|svg)$/i and is not a gener… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Tune WebP/AVIF quality (≈75-85), never quality 100** — Lighthouse 'Efficiently encode images' must report 0 violations (estimated savings < ~100KB). <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Image sitemap entries for key content images** — GET /sitemap-images.xml, parse as XML, and assert: the xmlns:image namespace is declared; at least one <image:image> per content page; every <image:loc> is an absolute HTTPS URL;… <sub>`pre-launch` · 🤖</sub>
+- [ ] 🟡 **No oversized image files on the page (each under about 200 KiB)** — HEAD up to 8 image URLs from the homepage -> read Content-Length -> warn over 200 KiB, fail when one is over 1 MiB. <sub>`build` · 🤖</sub>
 
 ## URLs, Redirects & i18n
 
@@ -203,6 +205,7 @@ A clean, canonical, non-duplicating URL surface: canonical tags, www/HTTPS/trail
 - [ ] 🟠 **Redirect type matches intent: 301/308 for permanent, 302/307 for temporary** — For each redirect: assert status is in {301, 308} for permanent moves and only in {302, 307} for explicitly temporary ones. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **@astrojs/sitemap emits hreflang xhtml:link entries consistent with the HTML** — GET /sitemap-0.xml; for a multilingual page assert child <xhtml:link rel="alternate" hreflang> elements cover all locales, then compare that set (URLs + lang codes) against the pa… <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **URL slugs are lowercase, hyphen-separated, and free of special characters** — Crawl sitemap and build output and assert each path segment matches `^[a-z0-9-]+$` (no uppercase, underscore, space, special char, or //). <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Every other address of the site leads to one main URL (http, www, /index.html, parameters, slash form)** — Request each variant with redirects not followed and walk the chain: http://host/, https://other-host/, http://other-host/, /index.html, /?utm_source=test, and one inner page in t… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Internal links point directly to final canonical URLs (no internal redirects)** — Crawl internal links recursively from the homepage; issue a HEAD request for each href and assert status 200 (not 3xx). <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **Localized SSR pages set a Content-Language response header** — For SSR deployments only: GET /fr/about -> assert response header `Content-Language: fr`. <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **URLs are short, descriptive, keyword-relevant, and shallow** — Crawl the sitemap: programmatically flag URLs over 75/100 chars, URLs with more than 4 path segments, and `?id=\d+` or UUID-only segments; then human-review a sample of 10-20 (tit… <sub>`build` · 👤</sub>

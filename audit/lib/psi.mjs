@@ -19,6 +19,15 @@ export async function runPsi(url, apiKey, strategy = 'mobile') {
   const lh = data.lighthouseResult || {};
   const audits = lh.audits || {};
   const num = (id) => audits[id]?.numericValue;
+  // Lighthouse 13 replaced several audits with "insight" audits under new ids
+  // (render-blocking-resources -> render-blocking-insight, …). Read the new id
+  // first and fall back to the old one, so both versions work.
+  const pick = (...ids) => ids.map((id) => audits[id]).find((a) => a && a.scoreDisplayMode !== 'notApplicable') || null;
+  // { score: 0..1 | null, text } for one audit, or null when Lighthouse did not run it.
+  const state = (...ids) => {
+    const a = pick(...ids);
+    return a ? { score: a.score ?? null, text: a.displayValue || '', items: a.details?.items?.length ?? null } : null;
+  };
   const cat = lh.categories || {};
 
   const field = data.loadingExperience?.metrics || {};
@@ -39,9 +48,16 @@ export async function runPsi(url, apiKey, strategy = 'mobile') {
       fcpMs: num('first-contentful-paint'),
       siMs: num('speed-index'),
       tbtMs: num('total-blocking-time'),
-      domSize: num('dom-size'),
+      domSize: num('dom-size') ?? num('dom-size-insight'),
       renderBlockingMs: audits['render-blocking-resources']?.details?.overallSavingsMs ?? null,
       renderBlockingItems: audits['render-blocking-resources']?.details?.items?.length ?? 0,
+      renderBlocking: state('render-blocking-insight', 'render-blocking-resources'),
+      // Lighthouse measures these in a real browser, so they overrule the
+      // auditor's reading of the HTML.
+      unsizedImages: state('unsized-images'),
+      lcpDiscovery: state('lcp-discovery-insight', 'lcp-lazy-loaded'),
+      cacheLifetimes: state('cache-insight', 'uses-long-cache-ttl'),
+      imageDelivery: state('image-delivery-insight', 'uses-optimized-images'),
       unusedJsKib: audits['unused-javascript']?.details?.overallSavingsBytes
         ? Math.round(audits['unused-javascript'].details.overallSavingsBytes / 1024)
         : null,

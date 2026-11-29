@@ -1,6 +1,6 @@
 # 🚀 SEO Launch Kit
 
-**Find out if Google and AI assistants can read your site, and make it launch-perfect for SEO: an automated auditor, a 210-point checklist, a login dashboard, and a Claude skill, all from one source of truth.**
+**Find out if Google and AI assistants can read your site, and make it launch-perfect for SEO: an automated auditor, a 213-point checklist, a login dashboard, and a Claude skill, all from one source of truth.**
 
 The auditor works on **any live site**. It detects the stack (Astro, Next.js, a Vite/React app, an AI app builder, WordPress…) and shows fixes that fit it. See [Any site: can Google and AI assistants read it?](#any-site-can-google-and-ai-assistants-read-it)
 
@@ -18,14 +18,14 @@ You finish a site, deploy it… and quietly ship it with a broken canonical, a `
 
 | Piece | What it does |
 |---|---|
-| 📋 **[`CHECKLIST.md`](./CHECKLIST.md)** | The scannable 210-point launch checklist, grouped & severity-tiered. |
+| 📋 **[`CHECKLIST.md`](./CHECKLIST.md)** | The scannable 213-point launch checklist, grouped & severity-tiered. |
 | 📚 **[`docs/RULES.md`](./docs/RULES.md)** | The full reference — *why* each rule matters + the exact Astro fix. |
-| 🤖 **[`audit/`](./audit/)** | A zero-config CLI that crawls a live URL and auto-verifies **124 checks**. |
+| 🤖 **[`audit/`](./audit/)** | A zero-config CLI that crawls a live URL and auto-verifies **128 checks**. |
 | 🖥️ **[`dashboard/`](./dashboard/)** | A small login dashboard that runs the audit in the browser, with pass/fail. |
 | 🧠 **[`.claude/skills/seo-launch-audit/`](./.claude/skills/seo-launch-audit/SKILL.md)** | A Claude skill so an AI agent can run the whole checklist and fix your code. |
 | 🗃️ **[`seo-rules.json`](./seo-rules.json)** | The machine-readable source of truth — build your own tooling on it. |
 
-**210 rules** across 11 areas · **49 critical** · 99 high · 47 medium · 15 low · **187 automatable** · 19 Astro-only.
+**213 rules** across 11 areas · **49 critical** · 100 high · 49 medium · 15 low · **190 automatable** · 19 Astro-only.
 
 <sub>Foundations · Crawlability · Metadata & Social · Structured Data · Performance & Core Web Vitals · Images · URLs/Redirects/i18n · Accessibility · Platform & Deployment · Analytics/Monitoring/Trust · Anti-Patterns</sub>
 
@@ -62,7 +62,7 @@ Fix these first (2)
       2 of 76 sitemap URLs checked cannot be indexed as listed: 2 canonical points to another URL.
 
 ────────────────────────────────────────────────────────
-  90/100   74 pass  3 fail  15 warn  98 manual  20 skip   (210 checks)
+  90/100   74 pass  3 fail  15 warn  98 manual  20 skip   (213 checks)
 ────────────────────────────────────────────────────────
 ```
 
@@ -108,10 +108,13 @@ Most sites that people build with AI tools have the same few faults, and none of
 | **Does robots.txt block a crawler?** | It applies the robots.txt rules per crawler, as the crawlers do: the group that names a crawler wins over `User-agent: *`. Googlebot and Bingbot blocked = fail. AI search crawlers blocked (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot…) = warning. Only training crawlers blocked (GPTBot, ClaudeBot, Google-Extended) = your choice. |
 | **Does a firewall or CDN refuse crawlers?** | It requests the homepage as a browser and as eight crawlers. A 403, 429 or challenge page for a crawler, while the browser gets 200, is reported. Bot protection at the CDN is invisible in robots.txt and in your code. |
 | **Are pages noindex? Is the sitemap right?** | It reads every child sitemap and checks every URL (up to `--max-urls`, default 200) for status, redirect, `noindex`, canonical, robots.txt access and host. A sitemap that lists `localhost` or a preview domain fails. |
+| **Is there a second copy of the site?** | It requests every other address the site can have: `http://`, the www or non-www twin, `/index.html`, a URL with a tracking parameter, and the other trailing-slash form. Each one must redirect to the main URL or name it as canonical. One result lists them all, with the redirect chain of each. |
 | **Do missing pages return 404?** | It asks for a URL that cannot exist. A 200, or a redirect to a login page or the homepage, is a soft 404. |
 | **Are the files real?** | A single-page app answers `/robots.txt`, `/sitemap.xml` and `/llms.txt` with its own HTML page and status 200. The auditor reads the content, so those do not pass. |
 
 A site that the auditor cannot reach stops the audit with an error; it does not produce a report.
+
+**Speed.** The auditor reads image file sizes and cache lifetimes itself. For Core Web Vitals it uses PageSpeed Insights (`--psi-key`, a free Google API key). Lighthouse measures the page in a real browser, so where both have an opinion (the LCP image, image dimensions, render-blocking requests) the Lighthouse result wins. Without a key, a finding the HTML cannot prove is a warning, not a failure.
 
 ## How the auditor works
 
@@ -188,7 +191,7 @@ So `seo-rules.json` is the only thing to edit when rules change.
 
 ```
 astro-seo-launch-kit/
-├── seo-rules.json              # ← source of truth (210 rules)
+├── seo-rules.json              # ← source of truth (213 rules)
 ├── CHECKLIST.md                # generated: scannable checklist
 ├── docs/RULES.md               # generated: full reference
 ├── scripts/build-checklist.mjs # generator
@@ -199,6 +202,22 @@ astro-seo-launch-kit/
 ├── dashboard/                  # Astro SSR login dashboard
 └── .claude/skills/seo-launch-audit/SKILL.md
 ```
+
+## After the audit, build a topical map
+
+This kit tells you if search engines and AI assistants can read your site. It does not tell you what to publish. A site can pass every check here and still get no traffic, because none of its pages answers a search that people make.
+
+A topical map is the plan for that. You start from the searches people make in your field. You group the searches that Google answers with the same pages, and you give each group one page. Related pages link to each other under one hub. What you get is a list of pages to write, in order, each with one job.
+
+Without a map, a new site collects blog posts that compete with each other and product pages that match no search.
+
+[Maark](https://www.maark.ai) builds the map from live search data and turns it into the work plan: the pages to write, the pages to fix and the links between them.
+
+## About the author
+
+Tryggvi Rafn Sigurbjarnarson built this kit. He has worked in SEO since 2007. He founded the SEO agency Nordica Marketing, and then [Maark](https://www.maark.ai), the platform the agency does its client work in.
+
+He writes about SEO and AI search on X at [@ecomtryggvi](https://x.com/ecomtryggvi). More about him is on [maark.ai/about/tryggvi-rafn](https://www.maark.ai/about/tryggvi-rafn).
 
 ## Credits & license
 
