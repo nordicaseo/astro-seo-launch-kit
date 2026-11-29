@@ -983,7 +983,12 @@ Object.assign(CHECKS, {
       if (v.status === 0) text = 'does not answer (no copy of the site there)';
       else if (v.status >= 400) text = `HTTP ${v.status} (no copy of the site there)`;
       else if (v.status >= 300) { level = 'warn'; text = `redirects (${v.chain.join(' -> ')}) but does not end on a page`; }
-      else if (v.redirectsToMain) { text = `redirects (${v.chain.join(' -> ')}) to the main URL`; if (v.hops >= 2) { level = 'warn'; text += `, in ${v.hops} hops`; } }
+      else if (v.redirectsToMain) {
+        text = `redirects (${v.chain.join(' -> ')}) to the main URL`;
+        if (v.hops >= 2) { level = 'warn'; text += `, in ${v.hops} hops`; }
+        // 302 / 307 say "temporary": the old address can stay in the index. Use 301 or 308.
+        if (v.chain.some((c) => c === 302 || c === 303 || c === 307)) { level = 'warn'; text += ', with a temporary redirect (use 301 or 308)'; }
+      }
       else if (v.canonicalToMain) {
         if (hostKind) { level = 'warn'; text = `answers 200 at ${v.finalUrl}; only its canonical tag points to the main URL (a redirect is stronger)`; }
         else text = 'answers 200, and its canonical tag points to the main URL';
@@ -994,7 +999,7 @@ Object.assign(CHECKS, {
     const failed = rows.filter((r) => r.level === 'fail').length;
     const warned = rows.filter((r) => r.level === 'warn').length;
     if (failed) return fail(`${failed} other address(es) serve a copy of the site with no redirect and no canonical to the main URL. Search engines can index both.`, evidence);
-    if (warned) return warn(`${warned} other address(es) of the site are joined to the main URL in a weak way (canonical tag only, or a redirect chain).`, evidence);
+    if (warned) return warn(`${warned} other address(es) of the site are joined to the main URL in a weak way (canonical tag only, a temporary redirect, or a redirect chain).`, evidence);
     return pass(`All ${rows.length} other addresses tested (http, www, /index.html, a tracking parameter, the other slash form) lead to one main URL.`, evidence);
   },
   'urls-parameters-handled': (ctx) => {

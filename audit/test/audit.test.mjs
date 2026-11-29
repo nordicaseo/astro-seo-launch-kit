@@ -181,6 +181,13 @@ test('a site that serves every address with no canonical has duplicate versions'
   assert.equal(r['urls-parameters-handled'].status, 'fail');
 });
 
+test('a temporary redirect (307) from another address is a warning', async () => {
+  const { r } = await audit('tempredirect');
+  const c = r['urls-no-duplicate-url-versions'];
+  assert.equal(c.status, 'warn');
+  assert.match(c.evidence, /warn\s+\/index\.html.*307.*temporary/);
+});
+
 // ------------------------------------------------------------------ images (lessons from PageSpeed Insights)
 test('images sized by a wrapper with aspect-ratio are not reported as unsized', async () => {
   const { r } = await audit('images');

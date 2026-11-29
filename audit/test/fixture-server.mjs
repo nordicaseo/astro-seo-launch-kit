@@ -44,6 +44,7 @@ const ROBOTS = {
  *   trainingonly robots.txt blocks only the AI training crawlers
  *   firewall     the server answers AI crawler user agents with 403
  *   wronghost    the sitemap lists URLs on another host
+ *   tempredirect like `clean`, but /index.html redirects to / with a temporary 307
  *   images       like `clean`, with a hero in an SVG <image> that is preloaded, lazy
  *                thumbnails sized by a wrapper's aspect-ratio, a 300 KiB image cached
  *                for one day, and an llms.txt with no heading
@@ -63,6 +64,7 @@ export function startSite(mode) {
     if (mode === 'firewall' && AI_BOT_UA.test(req.headers['user-agent'] || '')) {
       return send(403, 'text/html', '<html><body><h1>Access denied</h1></body></html>');
     }
+    if (mode === 'tempredirect' && path === '/index.html') { res.writeHead(307, { location: '/' }); return res.end(); }
     if (path === '/robots.txt') return send(200, 'text/plain', (ROBOTS[mode] || ROBOTS.clean)(base));
     if (path === '/sitemap.xml') return send(200, 'application/xml', sitemapXml(mode === 'wronghost' ? 'https://my-app-preview.example.invalid' : base));
     if (path === '/llms.txt' && mode === 'clean') return send(200, 'text/plain', '# Acme\n\n- [Pricing](/pricing)\n');
