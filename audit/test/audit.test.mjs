@@ -6,6 +6,10 @@ import { runAudit } from '../lib/index.mjs';
 import { findBrowser } from '../lib/render.mjs';
 import { parseRobots, canFetch } from '../lib/robots.mjs';
 import { detectFramework } from '../lib/framework.mjs';
+import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
+import { ROOT, BUNDLE, sourceHash, renderSkills } from '../../scripts/build-plugin.mjs';
 
 const byId = (report) => Object.fromEntries(report.sections.flatMap((s) => s.results).map((r) => [r.id, r]));
 
@@ -210,4 +214,31 @@ test('short image cache lifetime and oversized image files are reported', async 
 test('an llms.txt with no Markdown H1 is a warning', async () => {
   const { r } = await audit('images');
   assert.equal(r['crawlability-llms-txt-optional'].status, 'warn');
+});
+
+// ------------------------------------------------------------------ the Claude Code plugin
+test('plugin: the bundled auditor is built from the current source (run `npm run build`)', async () => {
+  const bundle = await readFile(BUNDLE, 'utf8');
+  assert.match(bundle, new RegExp(`source-hash: ${await sourceHash()}`), 'plugin/scripts/seo-launch-audit.mjs is stale');
+});
+
+test('plugin: the skill files match the template (run `npm run build`)', async () => {
+  for (const [rel, text] of Object.entries(await renderSkills())) {
+    assert.equal(await readFile(join(ROOT, rel), 'utf8'), text, `${rel} is stale`);
+  }
+});
+
+test('plugin: the bundle runs with no node_modules next to it', async () => {
+  const site = await startSite('clean');
+  try {
+    const out = await new Promise((resolve, reject) => {
+      // cwd is the bundle's own folder, which has no node_modules above it that hold the parser.
+      execFile(process.execPath, [BUNDLE, site.url, '--quiet', '--no-render', '--fail-on=none'], { cwd: join(ROOT, 'plugin', 'scripts'), timeout: 60000 },
+        (err, stdout, stderr) => (err ? reject(new Error(String(stderr || err))) : resolve(stdout)));
+    });
+    assert.match(out, /\d+\/100/);
+    assert.match(out, /213 checks/);
+  } finally {
+    await site.close();
+  }
 });

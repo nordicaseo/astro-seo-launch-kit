@@ -78,11 +78,32 @@ npm run build && npm start   # http://localhost:4321
 
 Log in, paste a URL, and get a live pass/fail breakdown with a score ring and "how to fix" for every item. Deploy it next to your site (see [Deploying the dashboard](#deploying-the-dashboard)).
 
-### 3) Let an AI agent do it (Claude skill)
+### 3) Let Claude Code do it (plugin)
 
-This repo ships a [Claude Code](https://claude.com/claude-code) skill. Point Claude at your project and the kit, and ask:
+Install the plugin once. No clone and no `npm install`: the auditor ships inside the plugin as one file.
+
+```bash
+claude plugin marketplace add nordicaseo/astro-seo-launch-kit
+claude plugin install seo-launch-kit@maark
+```
+
+Inside a Claude Code session the same install is one line:
+
+```
+/plugin install seo-launch-kit --marketplace nordicaseo/astro-seo-launch-kit
+```
+
+Then open [Claude Code](https://claude.com/claude-code) in **your own project** and run:
+
+```
+/seo-launch-kit:audit https://your-site.com
+```
+
+or ask in plain words:
 
 > "Audit my site's SEO and fix everything before launch."
+
+Working inside a clone of this repo? The same skill loads by itself as `seo-launch-audit`.
 
 The agent runs the auditor, triages by severity, **fixes the issues in your codebase**, verifies the manual items, and re-runs until the score is green. See [`SKILL.md`](./.claude/skills/seo-launch-audit/SKILL.md).
 
@@ -180,10 +201,10 @@ Login uses a single shared password and a signed, HttpOnly session cookie. The d
 The checklist and the auditor's rule data are **generated** from it:
 
 ```bash
-npm run build:checklist   # regenerates CHECKLIST.md, docs/RULES.md, audit/lib/rules-data.mjs
+npm run build   # regenerates CHECKLIST.md, docs/RULES.md, audit/lib/rules-data.mjs, and the plugin
 ```
 
-So `seo-rules.json` is the only thing to edit when rules change.
+So `seo-rules.json` is the only thing to edit when rules change. The plugin's bundled auditor and both skill files are generated too (`npm run build:plugin`); `npm test` fails when they are stale.
 
 ---
 
@@ -200,7 +221,10 @@ astro-seo-launch-kit/
 │   ├── lib/{crawl,checks,robots,bots,render,framework,psi,runner,report-html,dom,util}.mjs
 │   └── test/                   # fake sites + tests (npm test)
 ├── dashboard/                  # Astro SSR login dashboard
-└── .claude/skills/seo-launch-audit/SKILL.md
+├── plugin/                     # the Claude Code plugin (generated: bundled auditor + skill)
+├── .claude-plugin/marketplace.json   # lets Claude Code install the plugin from this repo
+├── scripts/skill.template.md   # ← the one skill text; build writes both skill files from it
+└── .claude/skills/seo-launch-audit/SKILL.md   # generated: the skill for work inside a clone
 ```
 
 ## After the audit, build a topical map

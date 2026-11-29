@@ -7,7 +7,7 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import pc from 'picocolors';
-import { runAudit } from './lib/runner.mjs';
+import { runAudit, loadRules } from './lib/runner.mjs';
 import { renderHtml } from './lib/report-html.mjs';
 import { startServer } from './lib/serve.mjs';
 import { appendEvent, resetSession, sessionPath } from './lib/session.mjs';
@@ -59,6 +59,7 @@ async function main() {
   const cmd = args._[0];
 
   if (cmd === 'serve') return cmdServe(args);
+  if (cmd === 'rule') return cmdRule(args);
   if (cmd === 'report') return cmdReport(args);
 
   if (args.help || args.h || !args._.length) {
@@ -68,6 +69,7 @@ ${pc.bold('SEO Launch Kit')} — automated pre-flight SEO audit
   ${pc.cyan('seo-launch-audit')} <url> [options]      audit a live site
   ${pc.cyan('seo-launch-audit')} serve [--port=N]     start the live fix dashboard
   ${pc.cyan('seo-launch-audit')} report --type ...    log a session event (for the dashboard)
+  ${pc.cyan('seo-launch-audit')} rule <id>            print one rule in full (what, why, fix, how to check)
 
 Audit options:
   --json[=file]      Write a JSON report (default: reports/<host>-seo.json)
@@ -219,6 +221,27 @@ async function cmdServe(args) {
   console.log(pc.dim(`   reading session: ${sessionFile}`));
   console.log(pc.dim('   leave this running; press Ctrl-C to stop.\n'));
   // keep alive
+}
+
+// Print one rule in full, so a person or an agent can read the why and the fix
+// without the rule file on disk.
+async function cmdRule(args) {
+  const id = args._[1];
+  const { rules } = await loadRules();
+  const rule = rules.find((r) => r.id === id);
+  if (!rule) {
+    const near = id ? rules.filter((r) => r.id.includes(id)).map((r) => r.id).slice(0, 12) : [];
+    console.error(pc.red(id ? `No rule with the id "${id}".` : 'rule: pass a rule id.') + (near.length ? `\nDid you mean:\n  ${near.join('\n  ')}` : ''));
+    process.exit(1);
+  }
+  if (args.json) { console.log(JSON.stringify(rule, null, 2)); process.exit(0); }
+  const line = (label, text) => (text ? `\n${pc.bold(label)}\n${text}\n` : '');
+  console.log(`${pc.bold(rule.title)}\n${pc.dim(`${rule.id} · ${rule.severity} · ${rule.stage}${rule.astro_only ? ' · Astro-only' : ''}`)}`
+    + line('What', rule.what) + line('Why it matters', rule.why)
+    + line('Fix (any stack)', rule.fix_plain) + line(rule.fix_plain ? 'Fix (Astro)' : 'Fix', rule.fix)
+    + line('How to check', rule.how_to_check) + line('Common mistakes', rule.common_mistakes)
+    + line('Sources', (rule.sources || []).join('\n')));
+  process.exit(0);
 }
 
 async function cmdReport(args) {

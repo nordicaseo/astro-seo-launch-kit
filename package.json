@@ -23,7 +23,9 @@
     "build:checklist": "node scripts/build-checklist.mjs",
     "dashboard": "npm --workspace @seo-launch-kit/dashboard run dev",
     "dashboard:build": "npm --workspace @seo-launch-kit/dashboard run build",
-    "test": "node --test audit/test/audit.test.mjs"
+    "test": "node --test audit/test/audit.test.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "build": "node scripts/build-checklist.mjs && node scripts/build-plugin.mjs"
   },
   "engines": {
     "node": ">=18.18"
