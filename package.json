@@ -1,11 +1,11 @@
 {
-  "name": "astro-seo-launch-kit",
+  "name": "seo-launch-kit-workspace",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A comprehensive, current, myth-free SEO launch checklist + automated auditor + dashboard for Astro sites on Cloudflare Pages or Vercel.",
+  "description": "A comprehensive, current, myth-free SEO launch checklist + automated auditor + dashboard. Written for Astro on Cloudflare Pages or Vercel; the auditor works on any site.",
   "license": "MIT",
-  "author": "Nordica Marketing (https://www.nordicamarketing.com)",
+  "author": "Maark (https://www.maark.ai)",
   "homepage": "https://nordicaseo.github.io/astro-seo-launch-kit/",
   "repository": {
     "type": "git",
@@ -21,8 +21,9 @@
   "scripts": {
     "audit": "node audit/cli.mjs",
     "build:checklist": "node scripts/build-checklist.mjs",
-    "dashboard": "npm --workspace @astro-seo-launch-kit/dashboard run dev",
-    "dashboard:build": "npm --workspace @astro-seo-launch-kit/dashboard run build"
+    "dashboard": "npm --workspace @seo-launch-kit/dashboard run dev",
+    "dashboard:build": "npm --workspace @seo-launch-kit/dashboard run build",
+    "test": "node --test audit/test/audit.test.mjs"
   },
   "engines": {
     "node": ">=18.18"

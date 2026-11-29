@@ -97,9 +97,41 @@ export function domSize(root) {
   return n;
 }
 
-/** Visible-ish text length (strips script/style). */
+/** Visible-ish text length of the page body (strips script/style/noscript). */
 export function visibleTextLength(root) {
-  const clone = parseHtml(root.toString());
-  clone.querySelectorAll('script, style, noscript').forEach((e) => e.remove());
+  const body = root.querySelector('body') || root;
+  const clone = parseHtml(body.toString());
+  clone.querySelectorAll('script, style, noscript, template, svg').forEach((e) => e.remove());
   return clone.text.replace(/\s+/g, ' ').trim().length;
+}
+
+/** Every indexing directive that applies to a page, lowercased, in one string. */
+export function robotsDirectives(root, headers = {}) {
+  const m = metaMap(root);
+  return [m['robots'], m['googlebot'], headers['x-robots-tag']].filter(Boolean).join(', ').toLowerCase();
+}
+
+const MOUNT_NODES = ['#root', '#app', '#__next', '#__nuxt', '#svelte', '#q-app', '#___gatsby'];
+
+/** The id of an app mount node that is empty in this HTML (e.g. "#root"), or null. */
+export function emptyMountNode(root) {
+  for (const sel of MOUNT_NODES) {
+    const el = root.querySelector(sel);
+    if (el && el.querySelectorAll('*').length === 0 && !el.text.trim()) return sel;
+  }
+  return null;
+}
+
+/** The facts a crawler takes from a page: text, links and the main head tags. */
+export function pageSignals(root) {
+  const m = metaMap(root);
+  return {
+    textLen: visibleTextLength(root),
+    links: root.querySelectorAll('a[href]').length,
+    h1: root.querySelectorAll('h1').length,
+    title: txt(root.querySelector('title')),
+    description: m['description'] || '',
+    canonical: canonical(root) || '',
+    emptyMount: emptyMountNode(root),
+  };
 }

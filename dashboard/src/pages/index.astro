@@ -9,7 +9,7 @@ const defaultTarget = getEnv('DEFAULT_TARGET', Astro.locals) ?? '';
     <div class="topbar">
       <div class="brand">
         <span class="logo">🚀</span>
-        <div>Astro SEO Launch<small>Pre-flight audit dashboard</small></div>
+        <div>SEO Launch Kit<small>Pre-flight audit dashboard</small></div>
       </div>
       <a class="btn btn-ghost" href="/api/logout">Log out</a>
     </div>
@@ -85,8 +85,25 @@ const defaultTarget = getEnv('DEFAULT_TARGET', Astro.locals) ?? '';
       html += '    <div class="totals">';
       html += pill('pass', t.pass, 'Passed') + pill('fail', t.fail, 'Failed') + pill('warn', t.warn, 'Warnings') + pill('manual', t.manual, 'Manual') + pill('skip', t.skip, 'Skipped');
       html += '    </div>';
+      const m = r.meta || {};
+      if (m.framework) {
+        html += '    <div class="muted" style="font-size:12.5px; margin-top:12px;">Stack: ' + esc(m.framework.name) + (m.framework.id === 'astro' ? '' : ' (Astro-only rules skipped)')
+          + ' · ' + m.sitemapUrlsChecked + ' of ' + m.sitemapUrls + ' sitemap URLs checked'
+          + ' · ' + (m.render && m.render.pages ? m.render.pages + ' page(s) compared with their JavaScript-rendered version' : 'JavaScript rendering off (no browser on this host)') + '</div>';
+      }
       html += '  </div>';
       html += '</div>';
+
+      // The faults to fix first
+      if (r.topIssues && r.topIssues.length) {
+        html += '<div class="section"><h2>Fix these first <span class="count">' + r.topIssues.length + '</span></h2><div class="panel">';
+        for (const x of r.topIssues) {
+          html += '<div class="row"><div class="status ' + x.status + '">' + (ICON[x.status] || '?') + '</div>'
+            + '<div><div class="title">' + esc(x.title) + '</div><div class="detail">' + esc(x.detail) + '</div></div>'
+            + '<div class="right">' + esc(x.severity) + '</div></div>';
+        }
+        html += '</div></div>';
+      }
 
       // Filters
       html += '<div class="panel filters" style="margin-top:14px">';
@@ -122,7 +139,7 @@ const defaultTarget = getEnv('DEFAULT_TARGET', Astro.locals) ?? '';
       if (x.severity === 'critical' || x.severity === 'high') h += '<span class="badge sev-' + x.severity + '">' + x.severity + '</span>';
       h += '<span class="badge">' + esc(x.id) + '</span></div>';
       if (x.detail) h += '<div class="detail">' + esc(x.detail) + '</div>';
-      if (x.evidence) h += '<div class="detail" style="font-family:var(--mono); font-size:12px;">' + esc(x.evidence) + '</div>';
+      if (x.evidence) h += '<div class="detail" style="font-family:var(--mono); font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere;">' + esc(x.evidence) + '</div>';
       if (x.fix && (x.status === 'fail' || x.status === 'warn' || x.status === 'manual')) {
         h += '<div class="fix"><details><summary>How to fix</summary><pre>' + esc(x.fix) + '</pre>';
         if (x.docs) h += '<a href="' + esc(x.docs) + '" target="_blank" rel="noopener">Docs ↗</a>';

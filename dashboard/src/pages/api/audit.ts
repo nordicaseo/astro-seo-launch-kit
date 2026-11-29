@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { runAudit } from 'astro-seo-audit';
+import { runAudit } from 'seo-launch-kit';
 import { getEnv } from '../../lib/auth';
 
 export const prerender = false;
@@ -21,6 +21,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const report = await runAudit(target, {
       pageSpeedApiKey: getEnv('PAGESPEED_API_KEY', locals),
+      // Compares each page with its JavaScript-rendered version when the host
+      // has Chrome (local / self-hosted Node). On Cloudflare and Vercel there is
+      // no browser, and the audit falls back to the raw-HTML signals.
+      render: true,
+      // Keep a browser-started audit inside a serverless time limit.
+      maxUrls: 100,
     });
     return json(report, 200);
   } catch (e: any) {

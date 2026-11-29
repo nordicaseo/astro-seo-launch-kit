@@ -1,5 +1,5 @@
 // Shared "fix session" event log. The agent appends events as it audits and
-// fixes; the live dashboard (astro-seo-audit serve) reads them. File-based so
+// fixes; the live dashboard (seo-launch-audit serve) reads them. File-based so
 // the agent process and the dashboard process can be completely separate.
 import { appendFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 /** Where the session log lives. Override with SEO_SESSION_FILE; defaults to a
  *  stable temp path so the agent and the dashboard share it with zero config. */
 export function sessionPath() {
-  return process.env.SEO_SESSION_FILE || join(tmpdir(), 'astro-seo-session.jsonl');
+  return process.env.SEO_SESSION_FILE || join(tmpdir(), 'seo-launch-session.jsonl');
 }
 
 export async function appendEvent(evt) {

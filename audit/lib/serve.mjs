@@ -1,4 +1,4 @@
-// Zero-build live progress dashboard. `astro-seo-audit serve` starts this; the
+// Zero-build live progress dashboard. `seo-launch-audit serve` starts this; the
 // agent appends events to the session log and the page (live.html) polls them.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';

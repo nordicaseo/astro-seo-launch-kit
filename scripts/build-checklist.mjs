@@ -21,12 +21,13 @@ const rulesIn = (key) => data.rules.filter((r) => r.section === key);
 
 // ----------------------------------------------------------------- CHECKLIST.md
 let cl = '';
-cl += `# 🚀 Astro SEO Launch Checklist\n\n`;
+cl += `# 🚀 SEO Launch Checklist\n\n`;
 cl += `> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — ${data.counts.total} checks across ${data.sections.length} areas, ${data.counts.automatable} of them automatable.\n\n`;
-cl += `Built and maintained by [Nordica Marketing](https://www.nordicamarketing.com). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.\n\n`;
-cl += `**Legend:** ${SEV.critical} Critical · ${SEV.high} High · ${SEV.medium} Medium · ${SEV.low} Low &nbsp;|&nbsp; 🤖 auto-checked by the tool · 👤 manual review &nbsp;|&nbsp; stage: \`build\` → \`pre-launch\` → \`post-launch\`\n\n`;
+cl += `Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.\n\n`;
+cl += `**Legend:** ${SEV.critical} Critical · ${SEV.high} High · ${SEV.medium} Medium · ${SEV.low} Low &nbsp;|&nbsp; 🤖 auto-checked by the tool · 👤 manual review &nbsp;|&nbsp; 🅰️ Astro-only (skipped on other stacks) &nbsp;|&nbsp; stage: \`build\` → \`pre-launch\` → \`post-launch\`\n\n`;
+cl += `**Not on Astro?** The crawl, indexing, rendering and AI-crawler checks work on any site (Next.js, Vite and React apps, AI app builders). The auditor detects the stack, skips the ${data.rules.filter((r) => r.astro_only).length} Astro-only rules and shows stack-neutral fixes.\n\n`;
 cl += `**How to use this:**\n`;
-cl += `1. Build your Astro site, then run \`npx astro-seo-audit https://your-site.com\` (see [the repo](./README.md)).\n`;
+cl += `1. Build your site, then run \`node audit/cli.mjs https://your-site.com\` from a clone of [the repo](./README.md).\n`;
 cl += `2. Work top-down — ${SEV.critical} items are launch blockers.\n`;
 cl += `3. For the *why*, the Astro fix, and exact verification, see [**docs/RULES.md**](./docs/RULES.md).\n\n`;
 
@@ -40,7 +41,7 @@ for (const s of data.sections) {
   const rules = rulesIn(s.key);
   cl += `## ${s.name}\n\n${s.description}\n\n`;
   for (const r of rules) {
-    const tags = `\`${r.stage}\` · ${r.automatable ? '🤖' : '👤'}`;
+    const tags = `\`${r.stage}\` · ${r.automatable ? '🤖' : '👤'}${r.astro_only ? ' · 🅰️' : ''}`;
     cl += `- [ ] ${SEV[r.severity]} **${r.title}** — ${firstSentence(r.how_to_check)} <sub>${tags}</sub>\n`;
   }
   cl += `\n`;
@@ -51,7 +52,7 @@ await writeFile(join(ROOT, 'CHECKLIST.md'), cl);
 
 // ------------------------------------------------------------------ docs/RULES.md
 let rl = '';
-rl += `# Astro SEO Launch Kit — Full Rule Reference\n\n`;
+rl += `# SEO Launch Kit — Full Rule Reference\n\n`;
 rl += `Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. ${data.counts.total} rules · version ${data.rulesVersion}.\n\n`;
 rl += `## Sections\n\n`;
 for (const s of data.sections) rl += `- [${s.name}](#${anchor(s.name)})\n`;
@@ -61,10 +62,11 @@ for (const s of data.sections) {
   rl += `## ${s.name}\n\n${s.description}\n\n`;
   for (const r of rulesIn(s.key)) {
     rl += `### ${SEV[r.severity]} ${r.title}\n\n`;
-    rl += `\`${r.id}\` · **${SEV_LABEL[r.severity]}** · stage: \`${r.stage}\` · ${r.automatable ? '🤖 automatable' : '👤 manual'} · check: \`${r.check_type}\`\n\n`;
+    rl += `\`${r.id}\` · **${SEV_LABEL[r.severity]}** · stage: \`${r.stage}\` · ${r.automatable ? '🤖 automatable' : '👤 manual'} · check: \`${r.check_type}\`${r.astro_only ? ' · 🅰️ Astro-only' : ''}\n\n`;
     rl += `**What.** ${oneLine(r.what)}\n\n`;
     rl += `**Why it matters.** ${oneLine(r.why)}\n\n`;
     rl += `**Fix (Astro).**\n\n${block(r.fix)}\n\n`;
+    if (r.fix_plain) rl += `**Fix (any stack).**\n\n${block(r.fix_plain)}\n\n`;
     if (r.platform_notes) rl += `**Cloudflare / Vercel.** ${oneLine(r.platform_notes)}\n\n`;
     rl += `**How to verify.** ${oneLine(r.how_to_check)}\n\n`;
     if (r.common_mistakes) rl += `**Common mistakes.** ${oneLine(r.common_mistakes)}\n\n`;

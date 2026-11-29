@@ -1,9 +1,9 @@
 {
-  "name": "astro-seo-audit",
+  "name": "seo-launch-kit",
   "type": "module",
-  "version": "1.1.0",
-  "description": "Automated SEO audit engine + CLI for Astro sites on Cloudflare/Vercel. Audits a live URL, and powers a live fix-progress dashboard an AI agent can narrate into.",
-  "author": "Nordica Marketing (https://www.nordicamarketing.com)",
+  "version": "2.0.0",
+  "description": "Automated SEO launch audit for a live site: content that needs JavaScript, robots.txt and firewall blocks for search and AI crawlers, indexing, sitemap, canonicals, metadata and more. Full 210-point checklist for Astro; works on any stack.",
+  "author": "Maark (https://www.maark.ai)",
   "homepage": "https://nordicaseo.github.io/astro-seo-launch-kit/",
   "repository": {
     "type": "git",
@@ -11,14 +11,15 @@
     "directory": "audit"
   },
   "bin": {
-    "astro-seo-audit": "./cli.mjs"
+    "seo-launch-audit": "./cli.mjs"
   },
   "exports": {
     ".": "./lib/index.mjs"
   },
   "main": "./lib/index.mjs",
   "scripts": {
-    "audit": "node cli.mjs"
+    "audit": "node cli.mjs",
+    "test": "node --test test/audit.test.mjs"
   },
   "engines": {
     "node": ">=18.18"
@@ -27,5 +28,8 @@
     "node-html-parser": "^6.1.13",
     "picocolors": "^1.1.1"
   },
-  "files": ["lib", "cli.mjs"]
+  "files": [
+    "lib",
+    "cli.mjs"
+  ]
 }

@@ -1,22 +1,24 @@
-# 🚀 Astro SEO Launch Checklist
+# 🚀 SEO Launch Checklist
 
-> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 209 checks across 11 areas, 185 of them automatable.
+> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 210 checks across 11 areas, 187 of them automatable.
 
-Built and maintained by [Nordica Marketing](https://www.nordicamarketing.com). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.
+Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.
 
-**Legend:** 🔴 Critical · 🟠 High · 🟡 Medium · ⚪ Low &nbsp;|&nbsp; 🤖 auto-checked by the tool · 👤 manual review &nbsp;|&nbsp; stage: `build` → `pre-launch` → `post-launch`
+**Legend:** 🔴 Critical · 🟠 High · 🟡 Medium · ⚪ Low &nbsp;|&nbsp; 🤖 auto-checked by the tool · 👤 manual review &nbsp;|&nbsp; 🅰️ Astro-only (skipped on other stacks) &nbsp;|&nbsp; stage: `build` → `pre-launch` → `post-launch`
+
+**Not on Astro?** The crawl, indexing, rendering and AI-crawler checks work on any site (Next.js, Vite and React apps, AI app builders). The auditor detects the stack, skips the 19 Astro-only rules and shows stack-neutral fixes.
 
 **How to use this:**
-1. Build your Astro site, then run `npx astro-seo-audit https://your-site.com` (see [the repo](./README.md)).
+1. Build your site, then run `node audit/cli.mjs https://your-site.com` from a clone of [the repo](./README.md).
 2. Work top-down — 🔴 items are launch blockers.
 3. For the *why*, the Astro fix, and exact verification, see [**docs/RULES.md**](./docs/RULES.md).
 
-> **At a glance:** 48 critical · 97 high · 49 medium · 15 low.
+> **At a glance:** 49 critical · 99 high · 47 medium · 15 low.
 
 ## Sections
 
 - [Foundations & Astro Config](#foundations-astro-config) — 18 checks
-- [Crawlability & Indexation](#crawlability-indexation) — 29 checks
+- [Crawlability & Indexation](#crawlability-indexation) — 30 checks
 - [Metadata, Head & Social](#metadata-head-social) — 16 checks
 - [Structured Data (Schema.org)](#structured-data-schemaorg) — 16 checks
 - [Performance & Core Web Vitals](#performance-core-web-vitals) — 29 checks
@@ -33,24 +35,24 @@ Built and maintained by [Nordica Marketing](https://www.nordicamarketing.com). F
 
 The config and architecture decisions everything else depends on: the site URL, static prerendering, the right adapter, content collections, and how the <head> is assembled.
 
-- [ ] 🔴 **Generate every content-collection page via getStaticPaths (v5 entry.id)** — Compare counts: `find src/content/blog -name '*.md' | wc -l` against `find dist/blog -name '*.html' | wc -l` (allowing for drafts). <sub>`build` · 🤖</sub>
+- [ ] 🔴 **Generate every content-collection page via getStaticPaths (v5 entry.id)** — Compare counts: `find src/content/blog -name '*.md' | wc -l` against `find dist/blog -name '*.html' | wc -l` (allowing for drafts). <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🔴 **Inject JSON-LD with set:html + JSON.stringify inside <head>** — Parse built HTML, select `head script[type='application/ld+json']` (cheerio), assert >= 1 node on pages carrying structured data, and JSON.parse each block's contents — any parse… <sub>`build` · 🤖</sub>
 - [ ] 🔴 **robots.txt returns 200 with Content-Type text/plain** — `curl -I https://example.com/robots.txt` -> status 200 and a Content-Type header containing text/plain. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🔴 **Set site in astro.config to the exact production HTTPS origin** — GET / and parse <link rel="canonical"> href: assert it is absolute and its scheme+host exactly match the production origin. <sub>`build` · 🤖</sub>
-- [ ] 🔴 **Install the correct platform adapter when any route uses SSR** — If any .astro file contains `export const prerender = false` or output is 'server', grep astro.config.* for an adapter import and confirm it matches the deploy target; the build m… <sub>`build` · 🤖</sub>
-- [ ] 🔴 **Prerender all indexable pages to static HTML (output static, no needless SSR)** — After build, assert dist/ contains a .html file for every content page and that no server-only route appears in /sitemap-0.xml. <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Set base only for subdirectory deployments, otherwise leave it default** — Fetch the homepage and inspect <script src> / <link href> for /_astro/ assets: paths must carry the correct base prefix and return 200. <sub>`build` · 🤖</sub>
+- [ ] 🔴 **Install the correct platform adapter when any route uses SSR** — If any .astro file contains `export const prerender = false` or output is 'server', grep astro.config.* for an adapter import and confirm it matches the deploy target; the build m… <sub>`build` · 🤖 · 🅰️</sub>
+- [ ] 🔴 **Prerender all indexable pages to static HTML (output static, no needless SSR)** — After build, assert dist/ contains a .html file for every content page and that no server-only route appears in /sitemap-0.xml. <sub>`build` · 🤖 · 🅰️</sub>
+- [ ] 🟠 **Set base only for subdirectory deployments, otherwise leave it default** — Fetch the homepage and inspect <script src> / <link href> for /_astro/ assets: paths must carry the correct base prefix and return 200. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Use lowercase, hyphen-separated, human-readable URL slugs** — `find dist -name '*[A-Z_]*' -name '*.html'` should return nothing; spot-check several sitemap URLs for lowercase/hyphen formatting. <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Enforce required SEO frontmatter via the collection Zod schema** — Add a markdown file missing `title` and run `astro build`; it must throw a Zod validation error and fail the build. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Enforce required SEO frontmatter via the collection Zod schema** — Add a markdown file missing `title` and run `astro build`; it must throw a Zod validation error and fail the build. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Custom 404 page returns a real HTTP 404 (no soft 404)** — `curl -s -o /dev/null -w '%{http_code}' https://example.com/this-does-not-exist-xyz123` must print 404 (not 200/302). <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Exclude draft entries from production pages and sitemap** — Build, then confirm no known draft slug exists in dist/ (e.g. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Control faceted/filter parameter URLs to prevent index bloat** — Crawl from internal links, collect param-bearing URLs, and verify each is either Disallowed in robots.txt, carries a canonical to the base URL, or simply returns the base content… <sub>`pre-launch` · 👤</sub>
-- [ ] 🟠 **Hydrate islands with the least-eager client directive that works** — Run Lighthouse / measure CWV (TBT/INP) and total JS: `find dist/_astro -name '*.js' | xargs wc -c | tail -1` — a content page should ship well under ~20 KB JS. <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Keep SEO-critical content out of client:only and server:defer islands** — `curl -s https://example.com/blog/sample-post | grep -o '<h1[^>]*>.*</h1>'` should return the post H1; load a page with JS disabled and confirm primary content is still readable. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Hydrate islands with the least-eager client directive that works** — Run Lighthouse / measure CWV (TBT/INP) and total JS: `find dist/_astro -name '*.js' | xargs wc -c | tail -1` — a content page should ship well under ~20 KB JS. <sub>`build` · 🤖 · 🅰️</sub>
+- [ ] 🟠 **Keep SEO-critical content out of client:only and server:defer islands** — `curl -s https://example.com/blog/sample-post | grep -o '<h1[^>]*>.*</h1>'` should return the post H1; load a page with JS disabled and confirm primary content is still readable. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Emit all head metadata from one BaseHead component with no duplicate tags** — Static: `grep -r '<title>' src/ --include='*.astro' | grep -v 'BaseHead'` should return nothing. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Enforce one trailing-slash form with a 301 redirect at the platform** — GET the wrong form (e.g. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Consolidate multiple schemas into one @graph and use JSON-LD only** — Per page, count `script[type='application/ld+json']` blocks; if >1, recommend @graph consolidation, and when @graph is used assert it is a non-empty array. <sub>`build` · 🤖</sub>
-- [ ] 🟡 **Prevent layout shift when using View Transitions (ClientRouter)** — Navigate between pages with the DevTools Performance panel recording and look for Layout Shift entries during the transition; CLS should stay < 0.1 across navigation events. <sub>`post-launch` · 👤</sub>
+- [ ] 🟡 **Prevent layout shift when using View Transitions (ClientRouter)** — Navigate between pages with the DevTools Performance panel recording and look for Layout Shift entries during the transition; CLS should stay < 0.1 across navigation events. <sub>`post-launch` · 👤 · 🅰️</sub>
 
 ## Crawlability & Indexation
 
@@ -62,6 +64,7 @@ Whether search engines can find, fetch, and index your pages: robots.txt, sitema
 - [ ] 🔴 **No production page carries an accidental noindex directive** — GET every intended-to-be-indexed page -> parse <head> for `meta[name=robots]` / `meta[name=googlebot]` and assert content does not contain `noindex`; also assert the `X-Robots-Tag… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🔴 **Production robots.txt must not block crawling of the site** — GET /robots.txt -> assert HTTP 200 and Content-Type text/plain; parse all User-agent groups and assert no bare `Disallow: /` (or `/*`) applies to `*` or any Googlebot agent. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🔴 **sitemap-index.xml is present, returns 200, and uses absolute HTTPS URLs** — GET /sitemap-index.xml -> assert 200, Content-Type contains `xml`, body contains `<sitemapindex`. <sub>`pre-launch` · 🤖</sub>
+- [ ] 🔴 **Indexable content and links are in the HTML the server sends, not added by JavaScript only** — GET the page and read the raw HTML without running JavaScript -> assert the main text, the headings and the internal `<a href>` links are in it. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Search Console property is verified and indexation is monitored** — GSC URL Inspection API (`searchconsole.urlInspection.index.inspect`) on a sample of key pages -> assert indexingState INDEXING_ALLOWED and crawlState CRAWLED; review the Pages rep… <sub>`post-launch` · 🤖</sub>
 - [ ] 🟠 **No broken internal links and no orphaned indexable pages** — Crawl from the homepage following only `<a href>` links: collect all discovered URLs, GET each and assert HTTP 200; then diff the sitemap URL set against the crawled set and flag… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **noindex pages are crawlable but excluded from the sitemap** — For each noindex URL: assert it is NOT disallowed by robots.txt. <sub>`pre-launch` · 🤖</sub>
@@ -70,11 +73,11 @@ Whether search engines can find, fetch, and index your pages: robots.txt, sitema
 - [ ] 🟠 **robots.txt references the sitemap with an absolute URL** — GET /robots.txt -> grep `^Sitemap:` -> assert value is an absolute https:// URL ending in sitemap-index.xml -> GET that URL -> assert HTTP 200. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Sitemap lists only canonical, indexable, live URLs** — Count `<url>` entries vs `find dist -name '*.html' | wc -l` (minus known non-indexable pages); diff should be zero or explained. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Sitemap files stay within size limits and the index URL is submitted** — Parse sitemap-index.xml -> for each child GET it -> assert `<url>` count <= 50000 and byte size <= 52428800. <sub>`post-launch` · 🤖</sub>
-- [ ] 🟠 **Indexable SSR (prerender=false) routes are added to the sitemap manually** — List all routes with `prerender = false` that should be indexed and confirm each appears in /sitemap-0.xml (via customPages or a custom endpoint). <sub>`build` · 👤</sub>
+- [ ] 🟠 **Indexable SSR (prerender=false) routes are added to the sitemap manually** — List all routes with `prerender = false` that should be indexed and confirm each appears in /sitemap-0.xml (via customPages or a custom endpoint). <sub>`build` · 👤 · 🅰️</sub>
 - [ ] 🟠 **Sitemap URLs match the site's trailing-slash convention** — Parse all `<loc>` -> assert consistent trailing slash per config -> GET each and assert the final URL after redirects equals the sitemap URL exactly (no 3xx). <sub>`pre-launch` · 🤖</sub>
-- [ ] 🟡 **robots.txt AI crawler policy is intentional (training vs search bots)** — Read /robots.txt and confirm at least one AI crawler (GPTBot/ClaudeBot/Google-Extended) has an explicit Allow/Disallow matching the documented decision, and that the wildcard rule… <sub>`pre-launch` · 👤</sub>
+- [ ] 🟠 **robots.txt AI crawler policy is intentional (training vs search bots)** — Parse robots.txt and evaluate `/` for each AI crawler by its own group (falling back to `User-agent: *`): the AI search and user crawlers (OAI-SearchBot, ChatGPT-User, PerplexityB… <sub>`pre-launch` · 🤖</sub>
+- [ ] 🟠 **Search and AI crawlers are not refused by a firewall, CDN or host rule** — GET the homepage with a browser user agent, then with each crawler's user agent, from the same network -> compare the status codes and look for a challenge page (403/429/503 with… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Content images use <img>/astro:assets, not CSS background-image** — Audit rendered CSS for `background-image: url()` declarations and cross-reference against the content-image inventory; content-carrying images in background-image are violations (… <sub>`build` · 👤</sub>
-- [ ] 🟡 **Indexable content and links are in the server-rendered HTML, not JS-only** — GET the page and inspect the raw HTML body without executing JS -> assert critical text content and internal `<a href>` links are present in the string (e.g. <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Image sitemap entries are present for indexable images** — GET /sitemap-0.xml -> assert root declares `xmlns:image='http://www.google.com/schemas/sitemap-image/1.1'` -> count `<image:image>` children (must be >0 for image-heavy sites) ->… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **No deprecated Google rich-result schema types in production** — For every ld+json block (including nested @type), assert none match the hard-deprecated list (HowTo, BookAction, ClaimReview, CourseInstance, EmployerAggregateRating, LearningReso… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Paginated content uses crawlable URLs, anchor links, and self-canonicals** — GET page 2 of a series -> assert the URL uses a path/query segment and no `#` fragment -> assert `<link rel=canonical>` is self-referencing -> assert at least one visible `<a href… <sub>`pre-launch` · 🤖</sub>
@@ -160,7 +163,7 @@ The speed and stability signals Google measures from real users: LCP, INP, and C
 - [ ] 🟡 **No unnecessary redirect chains on the critical path** — curl -sI -L --max-redirs 10 -w '%{num_redirects}' <URL> -o /dev/null must return 0 or 1; for the LCP image, curl -sI -L <IMAGE_URL> should show a single HTTP response. <sub>`post-launch` · 🤖</sub>
 - [ ] 🟡 **Vercel ISR does not serve SEO-critical pages indefinitely stale** — curl -sI https://example.com/some-page | grep -i x-vercel-cache (HIT/MISS, not BYPASS) and curl ... <sub>`post-launch` · 🤖</sub>
 - [ ] ⚪ **Consider content-visibility:auto for large off-screen sections** — curl -sL <URL> | grep 'content-visibility' to confirm it is applied to appropriate sections; in DevTools Rendering with Paint flashing, off-screen sections should only flash on en… <sub>`build` · 👤</sub>
-- [ ] ⚪ **Astro prefetch (and optional client prerender) enabled for instant internal navigation** — Confirm prefetch is not false in astro.config.mjs; in rendered HTML check for data-astro-prefetch attributes (and a <script type=speculationrules> tag in Chromium builds when clie… <sub>`build` · 🤖</sub>
+- [ ] ⚪ **Astro prefetch (and optional client prerender) enabled for instant internal navigation** — Confirm prefetch is not false in astro.config.mjs; in rendered HTML check for data-astro-prefetch attributes (and a <script type=speculationrules> tag in Chromium builds when clie… <sub>`build` · 🤖 · 🅰️</sub>
 
 ## Images & Media
 
@@ -172,7 +175,7 @@ Fast, accessible, indexable media via astro:assets: explicit dimensions, modern 
 - [ ] 🟠 **LCP/hero image is eager-loaded with high fetch priority** — Run Lighthouse/DevTools Performance, identify the LCP element, and assert it is NOT lazy-loaded and carries fetchpriority='high'; LCP must be < 2.5s. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Serve content images as AVIF/WebP with a JPEG/PNG fallback** — Crawl all img src/srcset and <source> URLs, send HEAD requests, and assert the Content-Type response header is image/avif or image/webp for large content images. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Variable-width images use responsive srcset and accurate sizes** — Parse HTML: assert content images have a srcset with at least 2 width descriptors (e.g. <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Significant images use <Image>/<Picture> from astro:assets, not bare <img>** — Build/HTML audit: for content images, assert the rendered src points to an optimized /_astro/ path (static) or the platform optimizer endpoint (e.g. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Significant images use <Image>/<Picture> from astro:assets, not bare <img>** — Build/HTML audit: for content images, assert the rendered src points to an optimized /_astro/ path (static) or the platform optimizer endpoint (e.g. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟡 **Image filenames are descriptive and kebab-cased** — Crawl all img src / source srcset URLs, extract the filename stem (before the hash), and assert it matches /^[a-z][a-z0-9-]{2,}\.(avif|webp|jpg|jpeg|png|svg)$/i and is not a gener… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Tune WebP/AVIF quality (≈75-85), never quality 100** — Lighthouse 'Efficiently encode images' must report 0 violations (estimated savings < ~100KB). <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Image sitemap entries for key content images** — GET /sitemap-images.xml, parse as XML, and assert: the xmlns:image namespace is declared; at least one <image:image> per content page; every <image:loc> is an absolute HTTPS URL;… <sub>`pre-launch` · 🤖</sub>
@@ -192,13 +195,13 @@ A clean, canonical, non-duplicating URL surface: canonical tags, www/HTTPS/trail
 - [ ] 🟠 **Canonical tags do not chain (A -> B -> C)** — For each page, read its canonical URL, GET that URL, read its canonical, and assert the second canonical equals itself (no second hop). <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Canonical, sitemap <loc>, and internal links use one identical URL form** — For a sample of pages, fetch /sitemap-0.xml (or sitemap-index), the page's canonical, and the inbound internal link hrefs, and assert all three strings are identical. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **hreflang language/region codes are valid BCP 47 (ISO 639-1 + ISO 3166-1 Alpha-2)** — Parse all hreflang attribute values across pages and validate each against BCP 47 / ISO 639-1 + ISO 3166-1; flag uk (use en-GB), cz (use cs), cn (use zh-CN), and es-419 (unsupport… <sub>`pre-launch` · 🤖</sub>
-- [ ] 🟠 **i18n prefixDefaultLocale and root-URL behavior are configured correctly** — GET / -> assert 200 (content) or 301/302 to a locale prefix that returns 200. <sub>`pre-launch` · 🤖</sub>
+- [ ] 🟠 **i18n prefixDefaultLocale and root-URL behavior are configured correctly** — GET / -> assert 200 (content) or 301/302 to a locale prefix that returns 200. <sub>`pre-launch` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **No redirect chains; every redirect resolves in one hop** — For each redirect source: `curl -L --max-redirs 10 -w '%{num_redirects}' -o /dev/null https://example.com/old` -> assert num_redirects == 1 (a single 3xx then 200). <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Session tokens, user IDs, and auth tokens never appear in indexable URLs** — Crawl the sitemap and internal links and assert no URL matches `sid=`, `session=`, `token=`, `auth=`, or `PHPSESSID=`. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Renamed or removed pages 301-redirect, not 404** — Pull GSC Coverage > Not Found; for each 404 URL determine if it was previously in the sitemap or has inbound links, and flag any lacking a redirect. <sub>`pre-launch` · 👤</sub>
 - [ ] 🟠 **Tracking, filter, sort, and UI-state parameter URLs are not indexed as duplicates** — GET a page with `?utm_source=test&sort=price` -> assert the canonical href has no `?`. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Redirect type matches intent: 301/308 for permanent, 302/307 for temporary** — For each redirect: assert status is in {301, 308} for permanent moves and only in {302, 307} for explicitly temporary ones. <sub>`pre-launch` · 🤖</sub>
-- [ ] 🟠 **@astrojs/sitemap emits hreflang xhtml:link entries consistent with the HTML** — GET /sitemap-0.xml; for a multilingual page assert child <xhtml:link rel="alternate" hreflang> elements cover all locales, then compare that set (URLs + lang codes) against the pa… <sub>`build` · 🤖</sub>
+- [ ] 🟠 **@astrojs/sitemap emits hreflang xhtml:link entries consistent with the HTML** — GET /sitemap-0.xml; for a multilingual page assert child <xhtml:link rel="alternate" hreflang> elements cover all locales, then compare that set (URLs + lang codes) against the pa… <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **URL slugs are lowercase, hyphen-separated, and free of special characters** — Crawl sitemap and build output and assert each path segment matches `^[a-z0-9-]+$` (no uppercase, underscore, space, special char, or //). <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Internal links point directly to final canonical URLs (no internal redirects)** — Crawl internal links recursively from the homepage; issue a HEAD request for each href and assert status 200 (not 3xx). <sub>`pre-launch` · 🤖</sub>
 - [ ] ⚪ **Localized SSR pages set a Content-Language response header** — For SSR deployments only: GET /fr/about -> assert response header `Content-Language: fr`. <sub>`pre-launch` · 🤖</sub>
@@ -234,24 +237,24 @@ Inclusive, mobile-friendly markup that overlaps strongly with quality/UX signals
 
 Getting the deploy right: the correct adapter, HTTPS/SSL, a single canonical host, security headers, caching, and platform-specific gotchas.
 
-- [ ] 🔴 **Install the correct Astro adapter (or none) for the deployment target** — Inspect astro.config.mjs: if output:'static', assert no adapter; if output:'server', assert exactly one adapter matching the platform. <sub>`build` · 🤖</sub>
+- [ ] 🔴 **Install the correct Astro adapter (or none) for the deployment target** — Inspect astro.config.mjs: if output:'static', assert no adapter; if output:'server', assert exactly one adapter matching the platform. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🔴 **Cloudflare: set SSL/TLS encryption mode to Full (Strict), never Flexible** — `curl -sIL https://www.example.com` should produce only 1-2 HTTP status lines (no redirect loop); 3+ indicates a loop. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🔴 **Attach the production custom domain and match it to astro.config site** — `dig www.example.com +short` returns a Cloudflare/Vercel CNAME or IP; `GET https://www.example.com` returns 200 with cf-ray (Cloudflare) or x-vercel-id (Vercel) header. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🔴 **Enforce HTTPS site-wide (HTTP 301/308 to HTTPS) with zero mixed content** — `curl -I http://example.com/` and `http://www.example.com/` must return 301/308 with a Location starting https://. <sub>`pre-launch` · 🤖</sub>
-- [ ] 🟠 **Cloudflare SSR: set security/cache headers in middleware, not only _headers** — `curl -sI https://www.example.com/<dynamic-ssr-page> | grep -i x-content-type-options` must show nosniff, and a static asset (e.g., /_astro/main.js) must also carry security heade… <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Cloudflare SSR: serve 404 via the Worker, not a prerendered 404 page** — `curl -sI https://[project].pages.dev/nonexistent-page-xyz | grep HTTP` must return 404 (not 200 or 5xx); re-test on the custom domain. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Cloudflare SSR: set security/cache headers in middleware, not only _headers** — `curl -sI https://www.example.com/<dynamic-ssr-page> | grep -i x-content-type-options` must show nosniff, and a static asset (e.g., /_astro/main.js) must also carry security heade… <sub>`build` · 🤖 · 🅰️</sub>
+- [ ] 🟠 **Cloudflare SSR: serve 404 via the Worker, not a prerendered 404 page** — `curl -sI https://[project].pages.dev/nonexistent-page-xyz | grep HTTP` must return 404 (not 200 or 5xx); re-test on the custom domain. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Block the platform default domain (*.pages.dev / *.vercel.app) from indexing** — `curl -sI https://mysite.pages.dev | grep -i 'x-robots-tag\|location'` must show noindex or a 301 to the custom domain; `curl -sI https://mysite.vercel.app | grep -i x-robots-tag`… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Inject JSON-LD only via JSON.stringify, never template literals** — Static analysis: grep Astro source for set:html on script[type='application/ld+json'] and assert every occurrence wraps a JSON.stringify(...) object, not a template literal. <sub>`build` · 🤖</sub>
-- [ ] 🟠 **Remove output:'hybrid' (removed in Astro v5) and use per-page prerender opt-in** — Grep astro.config.mjs for output:'hybrid' and assert absent; run `npx astro build` and assert no output-mode errors/deprecation warnings. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Remove output:'hybrid' (removed in Astro v5) and use per-page prerender opt-in** — Grep astro.config.mjs for output:'hybrid' and assert absent; run `npx astro build` and assert no output-mode errors/deprecation warnings. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Ensure preview/staging deployments return X-Robots-Tag: noindex** — `curl -sI https://<preview-hash>.vercel.app` and `https://<preview-hash>.pages.dev` (and any staging custom domain) | grep -i x-robots-tag must contain noindex; confirm the produc… <sub>`pre-launch` · 🤖</sub>
-- [ ] 🟠 **Allowlist remote image domains and configure the right SSR image service** — Assert image.domains/remotePatterns is non-empty if any remote <img src> uses astro:assets, and each remote hostname appears in the allowlist. <sub>`build` · 🤖</sub>
+- [ ] 🟠 **Allowlist remote image domains and configure the right SSR image service** — Assert image.domains/remotePatterns is non-empty if any remote <img src> uses astro:assets, and each remote hostname appears in the allowlist. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] 🟠 **Set the baseline security headers (HSTS, nosniff, frame-ancestors, Referrer-Policy, Permissions-Policy)** — `curl -sI https://www.example.com` and assert: strict-transport-security max-age>=31536000+includeSubDomains; x-content-type-options: nosniff; content-security-policy contains fra… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Keep trailingSlash config consistent with build.format and platform routing** — In dist/ confirm files match the chosen format (/about.html vs /about/index.html). <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Pick one canonical host (www or apex) and 301/308 redirect the other** — `curl -sI https://<non-canonical>` returns 301/308 with Location to the canonical host; `curl -sI https://<canonical>` returns 200. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟡 **Cloudflare: stay within _redirects (2000/100) and _headers (100) rule limits** — Assert `wc -l public/_redirects` < 2100 (wildcard rules count toward the 100 dynamic cap) and `grep -c '^/' public/_headers` < 100; after deploy, test a rule near the bottom of ea… <sub>`build` · 🤖</sub>
 - [ ] 🟡 **Cloudflare SSR: keep the Worker within the 128 MB isolate memory limit** — Load-test the most complex SSR pages on staging and monitor Cloudflare Analytics > Workers for Error 1102 spikes; run `wrangler tail` during load to catch memory-limit errors. <sub>`build` · 👤</sub>
 - [ ] 🟡 **Ship a Content-Security-Policy (use Astro's CSP to drop unsafe-inline)** — `curl -sI https://www.example.com | grep -i content-security-policy` shows at least default-src and frame-ancestors; or in built HTML <head> assert a CSP meta with sha256-/sha384-… <sub>`build` · 🤖</sub>
-- [ ] 🟡 **Vercel: avoid duplicate/conflicting headers between vercel.json and adapter output** — Inspect .vercel/output/config.json headers/routes vs root vercel.json. <sub>`build` · 🤖</sub>
+- [ ] 🟡 **Vercel: avoid duplicate/conflicting headers between vercel.json and adapter output** — Inspect .vercel/output/config.json headers/routes vs root vercel.json. <sub>`build` · 🤖 · 🅰️</sub>
 - [ ] ⚪ **Serve an RFC 9116 security.txt at /.well-known/security.txt** — `curl -s https://example.com/.well-known/security.txt | grep -E '^(Contact|Expires):'`; assert 200, Content-Type text/plain, and an Expires date in the future. <sub>`pre-launch` · 🤖</sub>
 
 ## Analytics, Monitoring & Trust
@@ -295,4 +298,4 @@ Outdated or risky tactics that waste effort or get you penalized: keyword stuffi
 
 ---
 
-<sub>Generated from `seo-rules.json` (rules 2026-06-24). Regenerate with `npm run build:checklist`.</sub>
+<sub>Generated from `seo-rules.json` (rules 2026-11-29). Regenerate with `npm run build:checklist`.</sub>

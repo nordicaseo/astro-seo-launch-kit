@@ -1,0 +1,166 @@
+// Run with: npm test   (node --test audit/test)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startSite } from './fixture-server.mjs';
+import { runAudit } from '../lib/index.mjs';
+import { findBrowser } from '../lib/render.mjs';
+import { parseRobots, canFetch } from '../lib/robots.mjs';
+import { detectFramework } from '../lib/framework.mjs';
+
+const byId = (report) => Object.fromEntries(report.sections.flatMap((s) => s.results).map((r) => [r.id, r]));
+
+async function audit(mode, opts = {}) {
+  const site = await startSite(mode);
+  try {
+    const report = await runAudit(site.url, { render: false, ...opts });
+    return { report, r: byId(report), site };
+  } finally {
+    await site.close();
+  }
+}
+
+// ------------------------------------------------------------------ robots.txt
+test('robots: a crawler obeys the group that names it, not `*`', () => {
+  const robots = parseRobots('User-agent: Googlebot\nDisallow: /\n\nUser-agent: *\nAllow: /\n');
+  assert.equal(canFetch(robots, 'Googlebot', '/').allowed, false);
+  assert.equal(canFetch(robots, 'Bingbot', '/').allowed, true);
+  assert.equal(canFetch(robots, 'GPTBot', '/').group, '*');
+});
+
+test('robots: several User-agent lines share one group', () => {
+  const robots = parseRobots('User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n');
+  assert.equal(canFetch(robots, 'GPTBot', '/').allowed, false);
+  assert.equal(canFetch(robots, 'ClaudeBot', '/pricing').allowed, false);
+  assert.equal(canFetch(robots, 'Googlebot', '/').allowed, true);
+});
+
+test('robots: the longest rule wins, Allow wins a tie, * and $ work', () => {
+  const robots = parseRobots('User-agent: *\nDisallow: /app\nAllow: /app/public\nDisallow: /*.pdf$\nDisallow:\n');
+  assert.equal(canFetch(robots, '*', '/app/settings').allowed, false);
+  assert.equal(canFetch(robots, '*', '/app/public/page').allowed, true);
+  assert.equal(canFetch(robots, '*', '/files/a.pdf').allowed, false);
+  assert.equal(canFetch(robots, '*', '/files/a.pdf?x=1').allowed, true);
+  assert.equal(canFetch(robots, '*', '/').allowed, true);
+});
+
+test('a site that does not answer stops the audit with a clear error', async () => {
+  await assert.rejects(() => runAudit('http://127.0.0.1:1', { render: false }), /Could not reach/);
+});
+
+test('stack detection: Astro, Next.js and a client-rendered app', () => {
+  const page = (html, headers = {}) => ({ html, headers });
+  assert.equal(detectFramework(page('<link rel="stylesheet" href="/_astro/index.DxY3k9.css">')).id, 'astro');
+  assert.equal(detectFramework(page('<script src="/_next/static/chunks/main-abc.js"></script>')).id, 'next');
+  assert.equal(detectFramework(page('<body><div id="root"></div><script type="module" src="/assets/index-a1b2c3d4.js"></script>')).id, 'spa');
+  assert.equal(detectFramework(page('<p>plain page</p>')).id, 'unknown');
+});
+
+// ------------------------------------------------------------------ a correct site
+test('clean site: no false alarms on the crawl checks', async () => {
+  const { report, r } = await audit('clean');
+  assert.equal(r['crawlability-no-disallow-all-production'].status, 'pass');
+  assert.equal(r['crawlability-no-accidental-noindex'].status, 'pass');
+  assert.equal(r['crawlability-sitemap-present-and-served'].status, 'pass');
+  assert.equal(r['crawlability-sitemap-only-indexable-canonical-urls'].status, 'pass');
+  assert.equal(r['crawlability-content-in-initial-html'].status, 'pass');
+  assert.equal(r['crawlability-ai-crawler-policy-intentional'].status, 'pass');
+  assert.equal(r['crawlability-bots-not-blocked-by-firewall'].status, 'pass');
+  assert.equal(r['crawlability-llms-txt-optional'].status, 'pass');
+  // The homepage is in the sitemap. It must not be fetched twice and reported as a duplicate title.
+  assert.equal(r['metadata-title-present-and-unique'].status, 'pass');
+  assert.equal(new Set(report.pagesAudited).size, report.pagesAudited.length);
+  assert.equal(report.meta.sitemapUrlsChecked, 8);
+});
+
+// ------------------------------------------------------------------ JavaScript-only app
+test('app shell: an empty JavaScript app fails the content check without a browser', async () => {
+  const { report, r } = await audit('spa');
+  assert.equal(r['crawlability-content-in-initial-html'].status, 'fail');
+  assert.equal(r['crawlability-content-in-initial-html'].severity, 'critical');
+  assert.equal(report.meta.framework.id, 'spa');
+  assert.ok(report.topIssues.some((i) => i.id === 'crawlability-content-in-initial-html'));
+});
+
+test('app shell: files that are really the app page do not pass', async () => {
+  const { r } = await audit('spa');
+  assert.equal(r['foundations-robots-txt-200-text-plain'].status, 'fail'); // /robots.txt is HTML
+  assert.notEqual(r['crawlability-no-disallow-all-production'].status, 'pass');
+  assert.notEqual(r['crawlability-llms-txt-optional'].status, 'pass'); // /llms.txt is HTML
+  assert.equal(r['crawlability-sitemap-present-and-served'].status, 'fail');
+  assert.equal(r['crawlability-404-real-status'].status, 'fail');
+});
+
+test('app shell: Astro-only rules are skipped and fixes are not Astro text', async () => {
+  const { r } = await audit('spa');
+  assert.equal(r['platform-adapter-correct-selection'].status, 'skip');
+  assert.doesNotMatch(r['foundations-site-config-production-url'].title, /astro/i);
+  assert.doesNotMatch(r['crawlability-content-in-initial-html'].fix, /\.astro|client:load/);
+});
+
+test('app shell: with a browser, the HTML is compared with the rendered page', async (t) => {
+  if (!(await findBrowser())) return t.skip('no Chrome, Chromium, Edge or Brave on this machine');
+  const { report, r } = await audit('spa', { render: true, maxPages: 2 });
+  const c = r['crawlability-content-in-initial-html'];
+  assert.equal(c.status, 'fail');
+  assert.match(c.detail, /only after JavaScript runs/);
+  assert.match(c.evidence, /after JavaScript/);
+  assert.ok(report.meta.render.pages >= 1);
+});
+
+test('clean site: with a browser, server-rendered pages pass the comparison', async (t) => {
+  if (!(await findBrowser())) return t.skip('no Chrome, Chromium, Edge or Brave on this machine');
+  const { r } = await audit('clean', { render: true, maxPages: 2 });
+  assert.equal(r['crawlability-content-in-initial-html'].status, 'pass');
+  assert.match(r['crawlability-content-in-initial-html'].detail, /compared/);
+});
+
+// ------------------------------------------------------------------ crawlers blocked by name
+test('robots.txt that blocks Googlebot by name fails, even when `*` allows all', async () => {
+  const { r } = await audit('botblock');
+  const c = r['crawlability-no-disallow-all-production'];
+  assert.equal(c.status, 'fail');
+  assert.match(c.detail, /Googlebot/);
+});
+
+test('robots.txt that blocks AI search crawlers is reported', async () => {
+  const { r } = await audit('botblock');
+  const c = r['crawlability-ai-crawler-policy-intentional'];
+  assert.equal(c.status, 'warn');
+  assert.match(c.detail, /OAI-SearchBot/);
+  assert.match(c.detail, /PerplexityBot/);
+});
+
+test('robots.txt that blocks only training crawlers is a valid choice', async () => {
+  const { r } = await audit('trainingonly');
+  const c = r['crawlability-ai-crawler-policy-intentional'];
+  assert.equal(c.status, 'pass');
+  assert.match(c.detail, /GPTBot/);
+});
+
+test('a firewall that refuses AI crawler user agents is reported', async () => {
+  const { r, site } = await audit('firewall');
+  const c = r['crawlability-bots-not-blocked-by-firewall'];
+  assert.equal(c.status, 'warn');
+  assert.match(c.detail, /GPTBot/);
+  assert.match(c.evidence, /Googlebot.*HTTP 200/);
+  assert.ok(site.hits.some((h) => /GPTBot/.test(h.ua)));
+});
+
+// ------------------------------------------------------------------ indexing over the whole sitemap
+test('noindex pages deep in the sitemap are found', async () => {
+  const { r } = await audit('botblock');
+  const c = r['crawlability-no-accidental-noindex'];
+  assert.equal(c.status, 'fail');
+  assert.match(c.evidence, /\/blog\/second/);
+  assert.match(c.evidence, /\/docs\/setup/);
+  assert.equal(r['crawlability-sitemap-only-indexable-canonical-urls'].status, 'fail');
+});
+
+test('a sitemap that lists another host fails', async () => {
+  const { r, site } = await audit('wronghost');
+  const c = r['crawlability-sitemap-present-and-served'];
+  assert.equal(c.status, 'fail');
+  assert.match(c.evidence, /my-app-preview\.example\.invalid/);
+  // The audit must not send requests to the other host.
+  assert.ok(site.hits.every((h) => !h.path.includes('example.invalid')));
+});

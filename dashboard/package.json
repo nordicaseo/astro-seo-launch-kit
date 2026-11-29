@@ -1,9 +1,9 @@
 {
-  "name": "@astro-seo-launch-kit/dashboard",
+  "name": "@seo-launch-kit/dashboard",
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "Small login dashboard that runs the Astro SEO audit against a live site and shows pass/fail.",
+  "description": "Small login dashboard that runs the SEO launch audit against a live site and shows pass/fail.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -11,7 +11,7 @@
     "start": "node ./dist/server/entry.mjs"
   },
   "dependencies": {
-    "astro-seo-audit": "*",
+    "seo-launch-kit": "*",
     "@astrojs/node": "^11.0.0",
     "astro": "^7.0.2"
   }

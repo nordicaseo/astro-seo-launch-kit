@@ -2,11 +2,13 @@
 // to a function (ctx) -> { status, detail, evidence? }.
 // status: 'pass' | 'fail' | 'warn' | 'manual' | 'skip'
 // Rules with no entry here are resolved by the runner (manual / lighthouse / skip).
-import { get, abs, isPlatformDefaultDomain } from './util.mjs';
+import { get, abs, isPlatformDefaultDomain, looksLikeHtml, isRealFile, HASHED_ASSET } from './util.mjs';
 import {
   metaMap, metaAll, canonical, jsonLd, jsonLdNodes, hasSchemaType,
-  images, headings, linkRel, domSize, visibleTextLength, attr, txt,
+  images, headings, linkRel, domSize, attr, txt, pageSignals, robotsDirectives,
 } from './dom.mjs';
+import { canFetch, rulesFor } from './robots.mjs';
+import { BOTS } from './bots.mjs';
 
 const pass = (detail, evidence) => ({ status: 'pass', detail, evidence });
 const fail = (detail, evidence) => ({ status: 'fail', detail, evidence });
@@ -16,6 +18,11 @@ const skip = (detail, evidence) => ({ status: 'skip', detail, evidence });
 
 const htmlPages = (ctx) => ctx.pages.filter((p) => p.ok && /html/i.test(p.headers['content-type'] || '') && p.html);
 const bcp47 = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+const isAstro = (ctx) => ctx.framework?.id === 'astro';
+const pathOf = (url) => { try { const u = new URL(url); return u.pathname + u.search; } catch { return '/'; } };
+const hasNoindex = (root, headers) => /\b(noindex|none)\b/.test(robotsDirectives(root, headers));
+const list = (arr, max = 20) => arr.slice(0, max).join('\n') + (arr.length > max ? `\n… and ${arr.length - max} more` : '');
+const NO_JS_NOTE = 'Google renders JavaScript later and not always. The crawlers of ChatGPT, Claude and Perplexity do not run JavaScript, so they get the page without this content.';
 
 function normUrl(u) {
   try {
@@ -29,13 +36,13 @@ export const CHECKS = {
   // ---------------------------------------------------------------- foundations
   'foundations-site-config-production-url': (ctx) => {
     const c = canonical(ctx.homepage.root);
-    if (!c) return fail('No canonical tag on the homepage — Astro `site` is likely unset.');
-    if (!/^https:\/\//i.test(c)) return fail('Canonical is not absolute HTTPS — check the `site` value.', c);
+    if (!c) return fail(isAstro(ctx) ? 'No canonical tag on the homepage — Astro `site` is likely unset.' : 'No canonical tag in the homepage HTML. Add <link rel="canonical"> with your production URL.');
+    if (!/^https:\/\//i.test(c)) return fail(isAstro(ctx) ? 'Canonical is not absolute HTTPS — check the `site` value.' : 'The canonical URL is not an absolute https:// URL.', c);
     try {
       const h = new URL(c).hostname;
       if (h !== ctx.host) return fail(`Canonical host (${h}) does not match the audited host (${ctx.host}).`, c);
     } catch { return fail('Canonical is not a valid URL.', c); }
-    if (/localhost|127\.0\.0\.1/.test(ctx.homepage.html)) return warn('"localhost" appears in the HTML — a dev `site`/asset URL may have leaked.');
+    if (/localhost|127\.0\.0\.1/.test(ctx.homepage.html)) return warn('"localhost" appears in the HTML — a development URL may have leaked into production.');
     return pass('Homepage canonical is absolute HTTPS and matches the production host.', c);
   },
   'foundations-jsonld-injection-safe': (ctx) => {
@@ -46,12 +53,14 @@ export const CHECKS = {
     return pass(`${blocks.length} JSON-LD block(s) parse as valid JSON.`);
   },
   'foundations-robots-txt-200-text-plain': (ctx) => {
+    if (ctx.robots.isHtml) return fail('/robots.txt returns an HTML page (your app answers every URL), so the site has no robots file. Add a real robots.txt file.');
     if (!ctx.robots.ok) return fail(`robots.txt did not return 200 (got ${ctx.robots.status}).`);
     if (!/text\/plain/i.test(ctx.robots.contentType)) return warn(`robots.txt served as "${ctx.robots.contentType}" (expected text/plain).`);
     return pass('robots.txt returns 200 with Content-Type text/plain.');
   },
   'foundations-custom-404-returns-404': (ctx) => {
-    if (ctx.status404.isSoft) return fail('A missing URL returned HTTP 200 (soft 404). Astro static 404s should yield a real 404 — set up _routes / 404 handling on your platform.');
+    if (ctx.status404.isSoft && ctx.status404.redirectedTo) return fail(`A URL that does not exist redirects (HTTP ${ctx.status404.firstStatus}) to ${ctx.status404.redirectedTo}, which returns 200. That is a soft 404: unknown URLs must return status 404.`);
+    if (ctx.status404.isSoft) return fail(isAstro(ctx) ? 'A missing URL returned HTTP 200 (soft 404). Astro static 404s should yield a real 404 — set up _routes / 404 handling on your platform.' : 'A URL that does not exist returned HTTP 200 (soft 404). Search engines then index error pages. Unknown URLs must return status 404.');
     if (ctx.status404.status === 404 || ctx.status404.status === 410) return pass(`Missing URLs return HTTP ${ctx.status404.status}.`);
     return warn(`Missing URL returned HTTP ${ctx.status404.status} (expected 404).`);
   },
@@ -77,26 +86,47 @@ export const CHECKS = {
 
   // -------------------------------------------------------------- crawlability
   'crawlability-no-disallow-all-production': (ctx) => {
+    if (ctx.robots.isHtml) return warn('/robots.txt returns an HTML page, so there is no robots file. Crawlers assume full access, but add a real one with a Sitemap line.');
     if (!ctx.robots.ok) return warn('No robots.txt found — crawlers assume full access, but you should add one with a Sitemap line.');
-    const blocksAll = ctx.robots.star.disallow.some((d) => d.trim() === '/');
-    if (blocksAll) return fail('robots.txt contains "Disallow: /" for all crawlers — the whole site is blocked from indexing.');
-    return pass('robots.txt does not block the whole site.');
+    // A crawler obeys the group that names it, so `User-agent: *` alone does not
+    // tell if Googlebot or Bingbot can fetch the site.
+    const blocked = ['*', 'Googlebot', 'Bingbot']
+      .map((t) => ({ t, v: canFetch(ctx.robots, t, '/') }))
+      .filter((x) => !x.v.allowed && (x.t === '*' ? true : x.v.group !== '*'));
+    if (blocked.length) {
+      const names = blocked.map((x) => (x.t === '*' ? 'all crawlers (User-agent: *)' : x.t)).join(', ');
+      return fail(`robots.txt blocks the site for ${names}. The pages cannot be crawled or indexed.`, blocked.map((x) => `User-agent: ${x.t}  ->  ${x.v.rule}`).join('\n'));
+    }
+    const pagesBlocked = ctx.pages.filter((p) => !canFetch(ctx.robots, 'googlebot', pathOf(p.url)).allowed).map((p) => p.url);
+    if (pagesBlocked.length) return warn(`robots.txt blocks ${pagesBlocked.length} sampled page(s) for Googlebot.`, list(pagesBlocked));
+    return pass('robots.txt lets Googlebot, Bingbot and all other crawlers fetch the site.');
   },
   'crawlability-no-accidental-noindex': (ctx) => {
-    const offenders = [];
-    for (const p of htmlPages(ctx)) {
-      const robotsMeta = (metaMap(p.root)['robots'] || '').toLowerCase();
-      const xrobots = (p.headers['x-robots-tag'] || '').toLowerCase();
-      if (robotsMeta.includes('noindex') || xrobots.includes('noindex')) offenders.push(p.url);
-    }
-    if (offenders.length) return fail(`${offenders.length} sampled page(s) carry a noindex directive.`, offenders.join('\n'));
-    return pass('No accidental noindex on sampled pages.');
+    const offenders = new Set();
+    for (const p of htmlPages(ctx)) if (hasNoindex(p.root, p.headers)) offenders.add(p.url);
+    const sc = ctx.sitemapCrawl || { entries: [], checked: 0 };
+    for (const e of sc.entries) if (e.noindex) offenders.add(e.url);
+    const checked = new Set([...htmlPages(ctx).map((p) => p.url), ...sc.entries.filter((e) => e.status === 200).map((e) => e.url)]).size;
+    const cap = sc.sampled ? ` The sitemap has ${sc.total} URLs and ${sc.checked} were checked; raise --max-urls to check all.` : '';
+    if (hasNoindex(ctx.homepage.root, ctx.homepage.headers)) return fail('The homepage carries a noindex directive. Search engines will drop the site.', list([...offenders]));
+    if (offenders.size) return fail(`${offenders.size} of ${checked} pages checked carry a noindex directive.${cap}`, list([...offenders]));
+    return pass(`No noindex on the ${checked} pages checked (the sitemap URLs and the page sample).${cap}`);
   },
   'crawlability-sitemap-present-and-served': (ctx) => {
-    if (!ctx.sitemap.ok) return fail('No sitemap found at robots.txt Sitemap:, /sitemap-index.xml, or /sitemap.xml.');
-    const nonAbs = ctx.sitemap.urls.filter((u) => !/^https:\/\//i.test(u)).slice(0, 3);
-    if (nonAbs.length) return warn('Sitemap contains non-absolute or non-HTTPS <loc> entries.', nonAbs.join('\n'));
-    return pass(`Sitemap served at ${ctx.sitemap.url} with ${ctx.sitemap.childCount} URL(s).`);
+    if (!ctx.sitemap.ok) return fail('No XML sitemap found at the robots.txt Sitemap: line, /sitemap-index.xml or /sitemap.xml.' + (ctx.status404?.isSoft ? ' (The site answers those URLs with an HTML page, not XML.)' : ''));
+    const urls = ctx.sitemap.urls;
+    if (!urls.length) return fail('The sitemap is served but lists no URLs.', ctx.sitemap.url);
+    // URLs on another host (a preview domain, localhost, an old domain) are ignored by search engines.
+    const wrong = new Map();
+    for (const u of urls) { try { const h = new URL(u).hostname; if (h !== ctx.host) wrong.set(h, (wrong.get(h) || 0) + 1); } catch { wrong.set('(not a URL)', (wrong.get('(not a URL)') || 0) + 1); } }
+    if (wrong.size) {
+      const n = [...wrong.values()].reduce((a, b) => a + b, 0);
+      return fail(`${n} of ${urls.length} sitemap URLs are not on ${ctx.host}. Search engines ignore sitemap URLs for another host.`, [...wrong].map(([h, c]) => `${h}  (${c} URLs)`).join('\n'));
+    }
+    const nonAbs = urls.filter((u) => !/^https:\/\//i.test(u)).slice(0, 3);
+    if (nonAbs.length && ctx.protocol === 'https:') return warn('Sitemap contains non-HTTPS <loc> entries.', nonAbs.join('\n'));
+    if (ctx.sitemap.childErrors?.length) return warn(`${ctx.sitemap.childErrors.length} child sitemap(s) in the sitemap index did not load.`, list(ctx.sitemap.childErrors));
+    return pass(`Sitemap served at ${ctx.sitemap.url} with ${ctx.sitemap.childCount} URL(s), all on ${ctx.host}.`);
   },
   'crawlability-404-real-status': (ctx) => CHECKS['foundations-custom-404-returns-404'](ctx),
   'crawlability-jsonld-pages-crawlable': (ctx) => {
@@ -115,20 +145,29 @@ export const CHECKS = {
   },
   'crawlability-robots-allows-css-js': (ctx) => {
     if (!ctx.robots.ok) return pass('No robots.txt (nothing blocked).');
-    const bad = ctx.robots.star.disallow.filter((d) => /_astro|\.css|\.js|\/assets|\/scripts|\/styles/i.test(d));
+    const disallows = [...ctx.robots.star.disallow, ...rulesFor(ctx.robots, 'googlebot').rules.filter((r) => r.type === 'disallow').map((r) => r.path)];
+    const bad = [...new Set(disallows)].filter((d) => /_astro|_next|_nuxt|\.css|\.js|\/assets|\/scripts|\/styles/i.test(d));
     if (bad.length) return fail('robots.txt blocks CSS/JS/asset paths — this breaks rendering for Google.', bad.join('\n'));
     return pass('robots.txt does not block CSS/JS assets.');
   },
-  'crawlability-sitemap-only-indexable-canonical-urls': async (ctx) => {
-    if (!ctx.sitemap.ok || !ctx.sitemap.urls.length) return skip('No sitemap URLs to sample.');
-    const sample = ctx.sitemap.urls.slice(0, 5);
-    const bad = [];
-    for (const u of sample) {
-      const r = await get(u, { redirect: 'manual' });
-      if (r.status !== 200) bad.push(`${u} -> ${r.status}`);
+  'crawlability-sitemap-only-indexable-canonical-urls': (ctx) => {
+    const sc = ctx.sitemapCrawl;
+    if (!sc?.tested) return skip('No sitemap URLs to check.');
+    const own = sc.entries.filter((e) => !e.hostMismatch);
+    if (!own.length) return skip('No sitemap URLs on this host to check.');
+    const groups = [
+      ['not found or error', own.filter((e) => e.status >= 400 || e.status === 0), (e) => `${e.url} -> ${e.status || e.error}`],
+      ['redirect', own.filter((e) => e.status >= 300 && e.status < 400), (e) => `${e.url} -> ${e.status} ${e.location || ''}`],
+      ['noindex', own.filter((e) => e.noindex), (e) => `${e.url} -> noindex`],
+      ['canonical points to another URL', own.filter((e) => e.canonicalElsewhere && !e.noindex), (e) => `${e.url} -> canonical ${e.canonical}`],
+      ['blocked for Googlebot in robots.txt', own.filter((e) => e.blockedForGoogle), (e) => `${e.url} -> blocked in robots.txt`],
+    ].filter(([, items]) => items.length);
+    const cap = sc.sampled ? ` The sitemap has ${sc.total} URLs and ${sc.checked} were checked; raise --max-urls to check all.` : '';
+    if (groups.length) {
+      const bad = new Set(groups.flatMap(([, items]) => items.map((e) => e.url))).size;
+      return fail(`${bad} of ${own.length} sitemap URLs checked cannot be indexed as listed: ${groups.map(([name, items]) => `${items.length} ${name}`).join(', ')}.${cap}`, list(groups.flatMap(([, items, fmt]) => items.map(fmt))));
     }
-    if (bad.length) return fail(`${bad.length}/${sample.length} sampled sitemap URLs are not live 200s (redirect/404).`, bad.join('\n'));
-    return pass(`All ${sample.length} sampled sitemap URLs return 200.`);
+    return pass(`All ${own.length} sitemap URLs checked return 200, are indexable and are their own canonical.${cap}`);
   },
   'crawlability-sitemap-size-and-index-submission': (ctx) => {
     if (!ctx.sitemap.ok) return fail('No sitemap found.');
@@ -152,7 +191,8 @@ export const CHECKS = {
         .map((a) => abs(a.getAttribute('href'), ctx.homepage.url))
         .filter((u) => { try { return new URL(u).origin === ctx.origin && !u.includes('#'); } catch { return false; } })
     )].slice(0, 12);
-    if (!links.length) return manual('No internal links found on the homepage to sample.');
+    if (!links.length) return manual('No internal links found in the homepage HTML to sample.');
+    if (ctx.status404?.isSoft) return warn('Broken links cannot be detected: the site answers every URL, also wrong ones, with HTTP 200. Fix the soft 404 first.');
     const broken = [];
     for (const u of links) {
       const r = await get(u, { redirect: 'manual' });
@@ -162,10 +202,64 @@ export const CHECKS = {
     return pass(`All ${links.length} sampled internal links resolve.`);
   },
   'crawlability-content-in-initial-html': (ctx) => {
-    const len = visibleTextLength(ctx.homepage.root);
-    const links = ctx.homepage.root.querySelectorAll('a[href]').length;
-    if (len < 200 || links < 3) return warn(`Server-rendered HTML looks thin (${len} chars of text, ${links} links). Ensure content/links are in the static HTML, not JS-only.`);
-    return pass(`Homepage HTML contains ${len} chars of text and ${links} links in the initial response.`);
+    const rows = htmlPages(ctx).map((p) => ({ url: p.url, raw: pageSignals(p.root), js: p.rendered ? pageSignals(p.rendered.root) : null }));
+    if (!rows.length) return manual('No HTML page could be fetched.');
+    const rendered = rows.filter((x) => x.js);
+
+    if (rendered.length) {
+      // Compare the HTML a crawler receives with the page after JavaScript ran.
+      const jsOnly = [], partly = [], lateTags = [];
+      for (const x of rendered) {
+        const share = x.js.textLen ? x.raw.textLen / x.js.textLen : 1;
+        const line = `${x.url}  text: ${x.raw.textLen} chars in the HTML, ${x.js.textLen} after JavaScript; links: ${x.raw.links} in the HTML, ${x.js.links} after JavaScript`;
+        if (x.js.textLen >= 200 && (share < 0.25 || x.raw.textLen < 100)) jsOnly.push(line);
+        else if (x.js.links >= 3 && x.raw.links === 0) jsOnly.push(line);
+        else if (x.js.textLen >= 200 && share < 0.6) partly.push(line);
+        const late = ['title', 'description', 'canonical'].filter((k) => !x.raw[k] && x.js[k]);
+        if (!x.raw.h1 && x.js.h1) late.push('h1');
+        if (late.length) lateTags.push(`${x.url}  only after JavaScript: ${late.join(', ')}`);
+      }
+      if (jsOnly.length) return fail(`${jsOnly.length} of ${rendered.length} pages have their content only after JavaScript runs. ${NO_JS_NOTE}`, list([...jsOnly, ...lateTags]));
+      if (partly.length) return warn(`${partly.length} of ${rendered.length} pages have less than 60% of their text in the HTML; the rest needs JavaScript. ${NO_JS_NOTE}`, list([...partly, ...lateTags]));
+      if (lateTags.length) return warn(`${lateTags.length} of ${rendered.length} pages set head tags or the H1 only after JavaScript runs. ${NO_JS_NOTE}`, list(lateTags));
+      return pass(`The HTML of all ${rendered.length} pages already holds the content (compared with each page after JavaScript ran in a browser).`);
+    }
+
+    // No browser: use the signals in the raw HTML only.
+    const how = ctx.render?.requested ? ' No Chrome-family browser was found, so the pages were not compared with their rendered version.' : ' Turn rendering on to compare each page with its rendered version.';
+    const shells = rows.filter((x) => x.raw.emptyMount && x.raw.textLen < 200);
+    if (shells.length) return fail(`${shells.length} of ${rows.length} pages are an empty app shell: an empty ${shells[0].raw.emptyMount} element and under 200 characters of text in the HTML. ${NO_JS_NOTE}`, list(shells.map((x) => `${x.url}  ${x.raw.textLen} chars of text, ${x.raw.links} links`)));
+    const thin = rows.filter((x, i) => x.raw.textLen < 200 || (i === 0 && x.raw.links < 3));
+    if (thin.length) return warn(`${thin.length} of ${rows.length} pages have very little text or links in the HTML. Make sure the content is not added by JavaScript only.${how}`, list(thin.map((x) => `${x.url}  ${x.raw.textLen} chars of text, ${x.raw.links} links`)));
+    return pass(`All ${rows.length} pages have text and links in the HTML (homepage: ${rows[0].raw.textLen} chars, ${rows[0].raw.links} links).${how}`);
+  },
+  'crawlability-ai-crawler-policy-intentional': (ctx) => {
+    if (!ctx.robots.ok) return pass('There is no robots.txt, so no AI crawler is blocked there.');
+    const ai = BOTS.filter((b) => b.kind !== 'search').map((b) => ({ ...b, v: canFetch(ctx.robots, b.token, '/') }));
+    const line = (b) => `${b.token} (${b.label})  ->  ${b.v.rule} in the "User-agent: ${b.v.group}" group`;
+    const search = ai.filter((b) => b.kind === 'ai-search' && !b.v.allowed);
+    const training = ai.filter((b) => b.kind === 'ai-training' && !b.v.allowed);
+    if (search.length) {
+      return warn(`robots.txt blocks ${search.length} AI search crawler(s): ${search.map((b) => b.token).join(', ')}. Those assistants cannot read or cite the site. Remove the block unless you chose it.`, list([...search, ...training].map(line)));
+    }
+    if (training.length) return pass(`AI search crawlers are allowed. Blocked for model training: ${training.map((b) => b.token).join(', ')}. That is a valid choice and does not remove the site from AI search.`, list(training.map(line)));
+    return pass('robots.txt blocks no AI crawler (search or training).');
+  },
+  'crawlability-bots-not-blocked-by-firewall': (ctx) => {
+    const ba = ctx.botAccess;
+    if (!ba?.tested) return manual('The crawler user-agent test did not run.');
+    if (!ba.browser.ok || ba.browser.challenge) {
+      return warn(`The homepage answered a normal browser request with HTTP ${ba.browser.status}${ba.browser.challenge ? ' and a challenge page' : ''}. The site refuses requests from this network, so the crawler test gives no answer. Run the audit from another network.`);
+    }
+    const state = (r) => (r.challenge ? `challenge page (HTTP ${r.status})` : `HTTP ${r.status || r.error}`);
+    const blocked = ba.results.filter((r) => !r.ok || r.challenge);
+    if (!blocked.length) return pass(`The homepage answers ${ba.results.length} crawler user agents the same as a browser (HTTP 200): ${ba.results.map((r) => r.token).join(', ')}.`);
+    const evidence = list(ba.results.map((r) => `${r.token} (${r.label})  ->  ${state(r)}`));
+    const onlySearch = blocked.every((r) => r.kind === 'search');
+    if (onlySearch) {
+      return warn(`A browser gets HTTP 200, but a request that names ${blocked.map((r) => r.token).join(' and ')} does not. Most often this is protection against fake copies of the crawler, and the real one is not affected. Confirm with the URL Inspection live test in Google Search Console.`, evidence);
+    }
+    return warn(`A browser gets HTTP 200, but ${blocked.length} crawler user agent(s) do not: ${blocked.map((r) => r.token).join(', ')}. A firewall, a bot-protection setting or a host rule refuses these crawlers by name. Check the bot settings of your host or CDN (for example "Block AI bots" in Cloudflare).`, evidence);
   },
   'crawlability-rss-feed-autodiscoverable': async (ctx) => {
     const link = ctx.homepage.root.querySelectorAll('link[rel="alternate"]').find((l) => /rss|atom/i.test(l.getAttribute('type') || ''));
@@ -179,7 +273,7 @@ export const CHECKS = {
   'crawlability-no-deprecated-rich-result-schema': (ctx) => deprecatedSchema(ctx),
   'crawlability-llms-txt-optional': async (ctx) => {
     const r = await get(ctx.origin + '/llms.txt');
-    return r.ok ? pass('/llms.txt is present.') : manual('Optional: add /llms.txt to guide AI assistants to your key content.');
+    return isRealFile(r) ? pass('/llms.txt is present.') : manual('Optional: add /llms.txt to guide AI assistants to your key content.');
   },
 
   // ------------------------------------------------------------------ metadata
@@ -241,7 +335,7 @@ export const CHECKS = {
     const hasApple = r.querySelectorAll('link[rel="apple-touch-icon"]').length > 0;
     const ico = await get(ctx.origin + '/favicon.ico', { method: 'GET' });
     const missing = [];
-    if (!ico.ok) missing.push('favicon.ico');
+    if (!ico.ok || looksLikeHtml(ico)) missing.push('favicon.ico');
     if (!hasIcon) missing.push('<link rel="icon">');
     if (!hasApple) missing.push('apple-touch-icon');
     if (missing.length >= 2) return warn(`Incomplete favicon set: missing ${missing.join(', ')}.`);
@@ -344,9 +438,9 @@ export const CHECKS = {
     return pass('No external Google Fonts requests detected (self-hosting recommended).');
   },
   'performance-cache-hashed-assets-immutable': (ctx) => {
-    if (!ctx.assetCache.tested) return manual('No /_astro/ hashed asset found on the homepage to test caching.');
+    if (!ctx.assetCache.tested) return manual('No hashed build asset (JS/CSS) found on the homepage to test caching.');
     if (ctx.assetCache.immutable) return pass('Hashed assets are served with a long-lived/immutable Cache-Control.', ctx.assetCache.cacheControl);
-    return warn('Hashed /_astro/ assets are not served immutable / long max-age.', ctx.assetCache.cacheControl || '(no cache-control)');
+    return warn('Hashed build assets are not served immutable / with a long max-age.', `${ctx.assetCache.url}\n${ctx.assetCache.cacheControl || '(no cache-control)'}`);
   },
   'performance-compression-enabled': (ctx) => {
     const ce = ctx.homepage.headers['content-encoding'] || '';
@@ -413,13 +507,16 @@ export const CHECKS = {
   },
   'urls-canonical-not-blocked-by-robots': (ctx) => {
     if (!ctx.robots.ok) return pass('No robots.txt (nothing blocked).');
-    const c = canonical(ctx.homepage.root);
-    if (!c) return skip('No canonical to test.');
-    try {
-      const path = new URL(abs(c, ctx.homepage.url)).pathname;
-      const blocked = ctx.robots.star.disallow.some((d) => d && d !== '/' && path.startsWith(d));
-      return blocked ? fail('The canonical URL path is disallowed in robots.txt.', path) : pass('Canonical URL is not blocked by robots.txt.');
-    } catch { return skip('Could not parse canonical.'); }
+    const blocked = [];
+    for (const p of htmlPages(ctx)) {
+      const c = canonical(p.root);
+      if (!c) continue;
+      const target = abs(c, p.url);
+      try { if (new URL(target).origin !== ctx.origin) continue; } catch { continue; }
+      if (!canFetch(ctx.robots, 'googlebot', pathOf(target)).allowed) blocked.push(target);
+    }
+    if (blocked.length) return fail(`${blocked.length} canonical URL(s) are disallowed for Googlebot in robots.txt.`, list([...new Set(blocked)]));
+    return pass('Canonical URLs of the sampled pages are not blocked by robots.txt.');
   },
   'urls-www-nonwww-single-domain': (ctx) => {
     const w = ctx.redirects.wwwVariant;
@@ -547,7 +644,7 @@ export const CHECKS = {
     (ctx.homepage.headers['content-security-policy'] ? pass('Content-Security-Policy header present.') : warn('No Content-Security-Policy header. Add one (Astro 5 has built-in CSP support).')),
   'platform-security-txt-present': async (ctx) => {
     const r = await get(ctx.origin + '/.well-known/security.txt');
-    return r.ok ? pass('security.txt present at /.well-known/security.txt.') : manual('Optional: add /.well-known/security.txt (RFC 9116).');
+    return isRealFile(r) && /contact:/i.test(r.body) ? pass('security.txt present at /.well-known/security.txt.') : manual('Optional: add /.well-known/security.txt (RFC 9116).');
   },
 
   // -------------------------------------------------------------------- trust
@@ -588,13 +685,12 @@ export const CHECKS = {
   'antipatterns-no-blocking-css-js-in-robots': (ctx) => CHECKS['crawlability-robots-allows-css-js'](ctx),
   'antipatterns-no-noindex-plus-disallow-conflict': (ctx) => {
     if (!ctx.robots.ok) return pass('No robots.txt.');
-    const conflicts = [];
+    const conflicts = new Set();
     for (const p of htmlPages(ctx)) {
-      const noindex = (metaMap(p.root)['robots'] || '').includes('noindex');
-      if (!noindex) continue;
-      try { const path = new URL(p.url).pathname; if (ctx.robots.star.disallow.some((d) => d && path.startsWith(d))) conflicts.push(p.url); } catch {}
+      if (hasNoindex(p.root, p.headers) && !canFetch(ctx.robots, 'googlebot', pathOf(p.url)).allowed) conflicts.add(p.url);
     }
-    if (conflicts.length) return fail('Pages are both noindex AND disallowed in robots.txt — Google can never see the noindex.', conflicts.join('\n'));
+    for (const e of ctx.sitemapCrawl?.entries || []) if (e.noindex && e.blockedForGoogle) conflicts.add(e.url);
+    if (conflicts.size) return fail('Pages are both noindex AND disallowed in robots.txt — Google can never see the noindex.', list([...conflicts]));
     return pass('No noindex + Disallow conflicts detected.');
   },
   'antipatterns-no-fake-or-misused-structured-data': (ctx) => CHECKS['structured-data-valid-json-ld-clean'](ctx),
@@ -729,10 +825,10 @@ Object.assign(CHECKS, {
   'performance-build-minified': async (ctx) => {
     const asset = ctx.homepage.root.querySelectorAll('link[href], script[src]')
       .map((e) => e.getAttribute('href') || e.getAttribute('src'))
-      .find((s) => s && /\/_astro\/.*\.(css|js)(\?|$)/.test(s));
-    if (!asset) return manual('No /_astro/ CSS/JS asset found to test minification.');
+      .find((s) => s && HASHED_ASSET.test(s));
+    if (!asset) return manual('No hashed CSS/JS build asset found to test minification.');
     const r = await get(abs(asset, ctx.homepage.url));
-    if (!r.ok) return manual('Could not fetch a build asset to test minification.');
+    if (!r.ok || looksLikeHtml(r)) return manual('Could not fetch a build asset to test minification.');
     const nl = (r.body.match(/\n/g) || []).length;
     const ratio = nl / Math.max(1, r.body.length);
     if (ratio > 0.02) return warn('A build asset looks unminified (many newlines). Ensure production minification is on.');

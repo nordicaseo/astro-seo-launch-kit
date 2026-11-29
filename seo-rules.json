@@ -1,17 +1,18 @@
 {
-  "name": "Astro SEO Launch Kit",
-  "description": "A comprehensive, current, myth-free SEO launch checklist for Astro sites on Cloudflare Pages or Vercel.",
+  "name": "SEO Launch Kit",
+  "description": "A comprehensive, current, myth-free SEO launch checklist. Written for Astro sites on Cloudflare Pages or Vercel; the crawl, indexing and AI-crawler checks work on any site.",
   "version": "1.0.0",
-  "rulesVersion": "2026-06-24",
+  "rulesVersion": "2026-11-29",
   "counts": {
-    "total": 209,
+    "total": 210,
     "bySeverity": {
-      "critical": 48,
-      "high": 97,
-      "medium": 49,
+      "critical": 49,
+      "high": 99,
+      "medium": 47,
       "low": 15
     },
-    "automatable": 185
+    "automatable": 187,
+    "astroOnly": 19
   },
   "sections": [
     {
@@ -88,7 +89,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/content-collections/",
         "https://docs.astro.build/en/guides/upgrade-to/v5/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-jsonld-injection-safe",
@@ -108,7 +110,8 @@
         "https://stephen-lunt.dev/blog/astro-structured-data/",
         "https://docs.astro.build/en/reference/directives-reference/",
         "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
-      ]
+      ],
+      "title_plain": "JSON-LD blocks are valid JSON"
     },
     {
       "id": "foundations-robots-txt-200-text-plain",
@@ -127,7 +130,8 @@
       "sources": [
         "https://ai-kit.net/blog/robots-txt-astro-cloudflare",
         "https://docs.astro.build/en/reference/configuration-reference/"
-      ]
+      ],
+      "fix_plain": "Serve a real text file at /robots.txt with status 200 and Content-Type text/plain. Minimum content: `User-agent: *`, `Allow: /`, and a `Sitemap:` line."
     },
     {
       "id": "foundations-site-config-production-url",
@@ -146,7 +150,9 @@
       "sources": [
         "https://docs.astro.build/en/reference/configuration-reference/",
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/"
-      ]
+      ],
+      "title_plain": "The canonical URL uses the exact production HTTPS domain",
+      "fix_plain": "Put `<link rel=\"canonical\" href=\"https://your-domain.com/...\">` in the <head> of every page, with the real production domain and https. Check that no page points to localhost or a preview domain."
     },
     {
       "id": "foundations-ssr-adapter-installed",
@@ -165,7 +171,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/on-demand-rendering/",
         "https://docs.astro.build/en/guides/deploy/cloudflare/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-static-prerender-indexable-pages",
@@ -185,7 +192,8 @@
         "https://docs.astro.build/en/guides/on-demand-rendering/",
         "https://docs.astro.build/en/guides/upgrade-to/v5/",
         "https://astro.build/blog/astro-5/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-base-config-matches-deployment",
@@ -204,7 +212,8 @@
       "sources": [
         "https://docs.astro.build/en/reference/configuration-reference/",
         "https://github.com/withastro/astro/issues/4229"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-clean-lowercase-slugs",
@@ -242,7 +251,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/content-collections/",
         "https://joost.blog/astro-seo-complete-guide/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-custom-404-returns-404",
@@ -261,7 +271,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/deploy/cloudflare/",
         "https://github.com/withastro/astro/issues/9578"
-      ]
+      ],
+      "fix_plain": "A URL that does not exist must return HTTP status 404, not 200 with a \"not found\" message. Configure the 404 page of your host, and do not send unknown paths to the app shell with a 200."
     },
     {
       "id": "foundations-drafts-excluded-from-production",
@@ -316,7 +327,8 @@
       "sources": [
         "https://docs.astro.build/en/concepts/islands/",
         "https://dev.to/lovestaco/astros-client-directives-when-and-where-to-use-each-165g"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-no-seo-content-in-unrendered-islands",
@@ -335,7 +347,8 @@
       "sources": [
         "https://docs.astro.build/en/concepts/islands/",
         "https://docs.astro.build/en/guides/server-islands/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "foundations-single-basehead-no-duplicate-tags",
@@ -355,7 +368,8 @@
         "https://eastondev.com/blog/en/posts/dev/20251202-astro-seo-complete-guide/",
         "https://joost.blog/astro-seo-complete-guide/",
         "https://github.com/jonasmerlin/astro-seo"
-      ]
+      ],
+      "title_plain": "No duplicate title, canonical, viewport or description tags"
     },
     {
       "id": "foundations-trailing-slash-enforced",
@@ -375,7 +389,9 @@
         "https://realmorrisliu.com/thoughts/fixing-astro-seo-cloudflare-trailing-slash/",
         "https://mirzapandzo.com/astro-vercel-trailingslash-and-redirects",
         "https://developers.cloudflare.com/pages/configuration/serving-pages/"
-      ]
+      ],
+      "title_plain": "One trailing-slash form is enforced with a 301 redirect",
+      "fix_plain": "Choose one URL form (with or without the trailing slash). Redirect the other form to it with a 301, and use the chosen form in canonicals, links and the sitemap."
     },
     {
       "id": "foundations-jsonld-single-graph-no-mixed-formats",
@@ -412,7 +428,8 @@
       "platform_notes": "None — browser feature. Cross-document transitions are native in Chrome/Edge 126+; Firefox 144 and Safari 18.2+ support same-document transitions (cross-document support is partial/in progress).",
       "sources": [
         "https://docs.astro.build/en/guides/view-transitions/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "crawlability-404-real-status",
@@ -432,7 +449,8 @@
         "https://developers.google.com/crawling/docs/crawl-budget",
         "https://github.com/withastro/astro/issues/13932",
         "https://vercel.com/kb/guide/custom-404-page"
-      ]
+      ],
+      "fix_plain": "A URL that does not exist must return HTTP status 404, not 200 with a \"not found\" message. Configure the 404 page of your host, and do not send unknown paths to the app shell with a 200."
     },
     {
       "id": "crawlability-jsonld-matches-visible-content",
@@ -488,7 +506,8 @@
       "sources": [
         "https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag",
         "https://developers.google.com/search/docs/crawling-indexing/block-indexing"
-      ]
+      ],
+      "fix_plain": "Remove the noindex from every page that must rank: the `<meta name=\"robots\" content=\"noindex\">` tag and the `X-Robots-Tag: noindex` response header. Look for a noindex that was set for a staging site, a layout or a template and then shipped to production."
     },
     {
       "id": "crawlability-no-disallow-all-production",
@@ -501,14 +520,15 @@
       "what": "The production robots.txt must not contain a catch-all `Disallow: /` under `User-agent: *` (or `User-agent: Googlebot`), nor any rule that blocks the main site content. robots.txt must also be reachable at /robots.txt with HTTP 200 and Content-Type text/plain.",
       "why": "A staging robots.txt copied to production is the most common catastrophic launch bug: a single `Disallow: /` silently deindexes the entire site within days, and is invisible to uptime monitors. A 5xx on robots.txt makes Googlebot fall back to its last cached version.",
       "fix": "Prefer a static `public/robots.txt`. For environment-specific rules, generate it from `src/pages/robots.txt.ts` (`export const GET`) gated on `import.meta.env.PROD` (Vite replaces it at build time) and mark `export const prerender = true` for SSR/hybrid. Add a post-deploy CI assertion: `curl -s https://yourdomain.com/robots.txt | grep -i 'disallow: /'` must return nothing.",
-      "how_to_check": "GET /robots.txt -> assert HTTP 200 and Content-Type text/plain; parse all User-agent groups and assert no bare `Disallow: /` (or `/*`) applies to `*` or any Googlebot agent.",
+      "how_to_check": "GET /robots.txt -> assert HTTP 200 and Content-Type text/plain; parse all User-agent groups and assert no bare `Disallow: /` (or `/*`) applies to `*` or any Googlebot agent. Evaluate `/` for `User-agent: *` and for the groups that name Googlebot and Bingbot: a crawler obeys the group that names it, so `Allow: /` under `*` does not undo `Disallow: /` under `User-agent: Googlebot`.",
       "common_mistakes": "Copying a staging/preview robots.txt to production; a CI pipeline that does not differentiate environments; placing robots.txt in src/ instead of public/.",
       "platform_notes": "Neither Cloudflare Pages nor Vercel injects a default robots.txt; the file is entirely owned by your project and served from the build output root.",
       "sources": [
         "https://searchengineland.com/robots-txt-seo-453779",
         "https://www.searchviu.com/en/robots-txt-staging-environment/",
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/"
-      ]
+      ],
+      "fix_plain": "Open /robots.txt. Remove `Disallow: /` from the `User-agent: *` group and from every group that names Googlebot or Bingbot. A crawler obeys the group that names it, so a block for one named crawler stays in force even when `User-agent: *` allows all."
     },
     {
       "id": "crawlability-sitemap-present-and-served",
@@ -527,7 +547,28 @@
       "sources": [
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/",
         "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap"
-      ]
+      ],
+      "title_plain": "An XML sitemap is present, returns 200, and lists absolute HTTPS URLs on this domain",
+      "fix_plain": "Serve an XML sitemap at /sitemap.xml that lists every public page as an absolute https:// URL on your production domain. Rebuild it on each deploy. Check that it returns XML, and that no URL is on localhost, a preview domain or an old domain."
+    },
+    {
+      "id": "crawlability-content-in-initial-html",
+      "section": "crawlability",
+      "title": "Indexable content and links are in the HTML the server sends, not added by JavaScript only",
+      "severity": "critical",
+      "stage": "build",
+      "automatable": true,
+      "check_type": "rendered_html",
+      "what": "All indexable content (body text, headings, internal links, structured data) must be present in the initial HTML response, not injected only by client-side JavaScript after load.",
+      "why": "Googlebot indexes raw HTML at once and renders JavaScript later, with a delay that can be hours to weeks, and not always. The crawlers of ChatGPT, Claude and Perplexity do not run JavaScript at all: a page whose content is built in the browser is an empty page to them. Astro SSG delivers full HTML by default; a client-rendered single-page app delivers none.",
+      "fix": "Keep primary content in `.astro` templates. Ensure Astro Islands (client:load/visible/idle) render only supplementary UI, never the main indexable text or navigation links.",
+      "how_to_check": "GET the page and read the raw HTML without running JavaScript -> assert the main text, the headings and the internal `<a href>` links are in it. The auditor does this for every sampled page and, when Chrome is installed, compares the raw HTML with the page after JavaScript ran (text length, links, title, description, canonical, H1).",
+      "common_mistakes": "Shipping a single-page app (Vite, Create React App, an AI app builder) as the public marketing site; loading the page body in useEffect or a client-only island; setting title and meta tags with a browser-side helper; fetching navigation links via JavaScript (orphaning downstream pages).",
+      "sources": [
+        "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
+        "https://docs.astro.build/en/reference/configuration-reference/"
+      ],
+      "fix_plain": "Send the content in the HTML. Render public pages on the server or prerender them to static HTML at build time, so the text, headings, links, title, description and canonical are in the first response. Test it: open the page with JavaScript turned off, or run `curl -s URL` and look for your headline."
     },
     {
       "id": "crawlability-gsc-verified-and-monitored",
@@ -600,7 +641,8 @@
       "sources": [
         "https://vercel.com/kb/guide/are-vercel-preview-deployment-indexed-by-search-engines",
         "https://developers.cloudflare.com/pages/configuration/preview-deployments/"
-      ]
+      ],
+      "fix_plain": "Send `X-Robots-Tag: noindex` on preview and default platform domains (*.vercel.app, *.pages.dev, *.netlify.app), or protect them with a login. Keep the production domain indexable."
     },
     {
       "id": "crawlability-robots-allows-css-js",
@@ -636,7 +678,8 @@
       "sources": [
         "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap",
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/"
-      ]
+      ],
+      "fix_plain": "Add one line to robots.txt: `Sitemap: https://your-domain.com/sitemap.xml` (an absolute URL)."
     },
     {
       "id": "crawlability-sitemap-only-indexable-canonical-urls",
@@ -654,7 +697,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/",
         "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap"
-      ]
+      ],
+      "fix_plain": "List only pages that return 200, have no noindex, are not blocked in robots.txt and are their own canonical. Remove redirected, deleted and noindex URLs from the sitemap, or fix those pages."
     },
     {
       "id": "crawlability-sitemap-size-and-index-submission",
@@ -692,7 +736,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/",
         "https://github.com/withastro/astro/issues/12437"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "crawlability-sitemap-trailingslash-consistency",
@@ -718,18 +763,39 @@
       "id": "crawlability-ai-crawler-policy-intentional",
       "section": "crawlability",
       "title": "robots.txt AI crawler policy is intentional (training vs search bots)",
-      "severity": "medium",
+      "severity": "high",
       "stage": "pre-launch",
-      "automatable": false,
-      "check_type": "manual",
+      "automatable": true,
+      "check_type": "robots",
       "what": "robots.txt should make a deliberate, documented choice for AI training crawlers (GPTBot, ClaudeBot, Google-Extended, Bytespider) vs AI search/retrieval bots (OAI-SearchBot, Claude-SearchBot, PerplexityBot), which are distinct bots with different purposes.",
       "why": "Blocking GPTBot stops training-data collection but does NOT remove the site from ChatGPT search answers (OAI-SearchBot does that). Conflating them causes either unwanted training use or invisible AI-answer presence; AI search drives meaningful referral traffic by 2026.",
       "fix": "In `public/robots.txt`, add explicit rules per business intent, e.g. allow retrieval bots and block training bots, while keeping `User-agent: *` / `Allow: /` so Googlebot is never blocked. Include the `Sitemap:` directive. The `astro-ai-robots-txt` package can help generate these rules.",
-      "how_to_check": "Read /robots.txt and confirm at least one AI crawler (GPTBot/ClaudeBot/Google-Extended) has an explicit Allow/Disallow matching the documented decision, and that the wildcard rule does not block all bots.",
+      "how_to_check": "Parse robots.txt and evaluate `/` for each AI crawler by its own group (falling back to `User-agent: *`): the AI search and user crawlers (OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User) and the training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot). Warn when a search or user crawler is blocked; report blocked training crawlers as a choice.",
       "common_mistakes": "An accidental `User-agent: * / Disallow: /` from dev that also blocks Google; blocking GPTBot expecting it to remove the site from ChatGPT search.",
       "sources": [
         "https://www.mersel.ai/blog/how-to-block-or-allow-ai-bots-on-your-website",
         "https://delucis.github.io/astro-ai-robots-txt/"
+      ],
+      "fix_plain": "Decide per crawler. To be found and cited in AI answers, allow the search and user crawlers: OAI-SearchBot and ChatGPT-User (ChatGPT), PerplexityBot and Perplexity-User (Perplexity), Claude-SearchBot and Claude-User (Claude). To keep content out of model training, block only the training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot. Some hosts and CDNs add AI blocks to robots.txt for you (for example the managed robots.txt in Cloudflare); turn that off if you did not choose it."
+    },
+    {
+      "id": "crawlability-bots-not-blocked-by-firewall",
+      "section": "crawlability",
+      "title": "Search and AI crawlers are not refused by a firewall, CDN or host rule",
+      "severity": "high",
+      "stage": "pre-launch",
+      "automatable": true,
+      "check_type": "http_status",
+      "what": "A request that carries a crawler's user agent (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, GPTBot, ClaudeBot) must get the same 200 response as a browser, not a 403, a 429 or a challenge page.",
+      "why": "Bot protection works at the network edge and is invisible in robots.txt and in the page source. A site can have a perfect robots.txt and still refuse every AI crawler, because a CDN or host setting that blocks AI bots is on, sometimes by default. The page then cannot be read or cited by those assistants, and the owner sees nothing wrong in a browser.",
+      "fix": "Open the bot settings of your CDN or host and allow the crawlers you want. In Cloudflare, look for the \"Block AI bots\" setting, AI Crawl Control and the managed robots.txt setting, and allow the search crawlers there. On other hosts, check the firewall and bot-protection rules for user-agent blocks and for challenges on non-browser clients. Keep protection against fake copies of a crawler: that is correct behaviour.",
+      "how_to_check": "GET the homepage with a browser user agent, then with each crawler's user agent, from the same network -> compare the status codes and look for a challenge page (403/429/503 with a challenge body, or a `cf-mitigated` header). A firewall that verifies crawler IP addresses also refuses this test for Googlebot and Bingbot, so a refusal of only those two is a warning to confirm in Search Console (URL Inspection, live test), not proof of a block.",
+      "common_mistakes": "Leaving a CDN's AI-bot block on without knowing it; a rate limit or challenge rule that matches every non-browser user agent; blocking by user agent in middleware; checking only robots.txt and concluding that crawlers have access.",
+      "sources": [
+        "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot",
+        "https://developers.openai.com/api/docs/bots",
+        "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+        "https://docs.perplexity.ai/guides/bots"
       ]
     },
     {
@@ -747,24 +813,8 @@
       "common_mistakes": "Hero/feature sections built with `div style='background-image:url(...)'`, blocking Google Images indexing.",
       "sources": [
         "https://developers.google.com/search/docs/appearance/google-images"
-      ]
-    },
-    {
-      "id": "crawlability-content-in-initial-html",
-      "section": "crawlability",
-      "title": "Indexable content and links are in the server-rendered HTML, not JS-only",
-      "severity": "medium",
-      "stage": "build",
-      "automatable": true,
-      "check_type": "body_regex",
-      "what": "All indexable content (body text, headings, internal links, structured data) must be present in the initial HTML response, not injected only by client-side JavaScript after load.",
-      "why": "Googlebot indexes raw HTML immediately and re-renders JS at a variable delay (hours to weeks); content available only after JS execution may be indexed late or not at all. Astro SSG delivers full HTML by default — preserve that advantage.",
-      "fix": "Keep primary content in `.astro` templates. Ensure Astro Islands (client:load/visible/idle) render only supplementary UI, never the main indexable text or navigation links.",
-      "how_to_check": "GET the page and inspect the raw HTML body without executing JS -> assert critical text content and internal `<a href>` links are present in the string (e.g. disable JS in DevTools and confirm content/links remain).",
-      "common_mistakes": "Loading blog body text via a client:load island; fetching navigation links via JavaScript (orphaning downstream pages).",
-      "sources": [
-        "https://docs.astro.build/en/reference/configuration-reference/"
-      ]
+      ],
+      "title_plain": "Content images use <img>, not CSS background-image"
     },
     {
       "id": "crawlability-image-sitemap-entries",
@@ -927,7 +977,8 @@
       "sources": [
         "https://llmstxt.org/",
         "https://www.itechmanthra.com/blog/google-says-normal-seo-works-for-ranking-in-ai-overviews-and-llms-txt-wont-be-used/"
-      ]
+      ],
+      "fix_plain": "Optional. Add a plain-text or Markdown file at /llms.txt that names the site and links to its key pages. Check that the URL returns that file and not your app page."
     },
     {
       "id": "crawlability-prefetch-strategy-appropriate",
@@ -981,7 +1032,8 @@
       "sources": [
         "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta",
         "https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html"
-      ]
+      ],
+      "fix_plain": "Set the language on the root element, for example `<html lang=\"en\">`."
     },
     {
       "id": "metadata-og-image",
@@ -1001,7 +1053,8 @@
         "https://opengraphdebug.com/posts/og-image-requirements",
         "https://www.krumzi.com/blog/open-graph-image-sizes-for-social-media-the-complete-2026-guide",
         "https://myogimage.com/blog/og-image-tips-2025-social-sharing-guide"
-      ]
+      ],
+      "fix_plain": "Add `<meta property=\"og:image\">` with an absolute https URL to a 1200x630 image, and the same for twitter:image. Social and chat apps do not run JavaScript, so the tag must be in the HTML the server sends."
     },
     {
       "id": "metadata-title-present-and-unique",
@@ -1020,7 +1073,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/title-link",
         "https://www.semrush.com/blog/duplicate-title-tags/"
-      ]
+      ],
+      "fix_plain": "Give every page its own <title> in the HTML the server sends. Do not use one title for the whole site."
     },
     {
       "id": "metadata-viewport",
@@ -1075,7 +1129,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/snippet",
         "https://sitebulb.com/hints/duplicate-content/urls-with-duplicate-title-and-meta-descriptions/"
-      ]
+      ],
+      "fix_plain": "Give every page its own `<meta name=\"description\">` of about 130 to 160 characters, in the HTML the server sends."
     },
     {
       "id": "metadata-og-core-properties",
@@ -1093,7 +1148,8 @@
       "sources": [
         "https://ogp.me/",
         "https://env.dev/guides/opengraph"
-      ]
+      ],
+      "fix_plain": "Add og:title, og:description, og:url, og:type and og:site_name to the <head> of every page, in the HTML the server sends."
     },
     {
       "id": "metadata-twitter-card",
@@ -1111,7 +1167,8 @@
       "sources": [
         "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/summary-card-with-large-image",
         "https://www.opengraph.to/articles/missing-twitter-card"
-      ]
+      ],
+      "fix_plain": "Add `<meta name=\"twitter:card\" content=\"summary_large_image\">` to the <head>."
     },
     {
       "id": "metadata-dynamic-og-images",
@@ -1148,7 +1205,8 @@
       "sources": [
         "https://yoast.com/how-to-use-headings-on-your-site/",
         "https://www.w3.org/WAI/tutorials/page-structure/headings/"
-      ]
+      ],
+      "fix_plain": "Use exactly one <h1> per page for the main heading, then <h2> and <h3> in order."
     },
     {
       "id": "metadata-title-length-brand-pattern",
@@ -1384,7 +1442,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/structured-data/organization",
         "https://ahrefs.com/blog/google-knowledge-graph/"
-      ]
+      ],
+      "fix_plain": "Add one `<script type=\"application/ld+json\">` block to the homepage with an Organization object: name, url, logo and sameAs (your social profiles). Build it with JSON.stringify so it is valid JSON."
     },
     {
       "id": "structured-data-product-schema",
@@ -1458,7 +1517,8 @@
       "sources": [
         "https://developers.google.com/search/blog/2024/10/sitelinks-search-box",
         "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
-      ]
+      ],
+      "fix_plain": "Add a WebSite object (name and url) to the JSON-LD on the homepage."
     },
     {
       "id": "structured-data-gsc-enhancements-monitoring",
@@ -1665,7 +1725,8 @@
         "https://github.com/withastro/astro/issues/16692",
         "https://developers.cloudflare.com/pages/configuration/serving-pages/",
         "https://vercel.com/docs/caching/cache-control-headers"
-      ]
+      ],
+      "title_plain": "Hashed build assets are served immutable; HTML is served short/no-cache"
     },
     {
       "id": "performance-cls-dynamic-content-iframes",
@@ -2086,7 +2147,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/prefetch/",
         "https://docs.astro.build/en/reference/experimental-flags/client-prerender/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "images-explicit-width-height-cls",
@@ -2124,7 +2186,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/images/",
         "https://developers.google.com/search/docs/appearance/google-images"
-      ]
+      ],
+      "fix_plain": "Give every <img> an alt attribute: a short description for content images, and alt=\"\" for decorative ones."
     },
     {
       "id": "images-lazy-load-below-fold",
@@ -2222,7 +2285,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/images/",
         "https://docs.astro.build/en/reference/modules/astro-assets/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "images-descriptive-filenames",
@@ -2334,7 +2398,8 @@
       "platform_notes": "Automatic on both Cloudflare Pages and Vercel for custom domains; if a custom proxy sits in front, configure HTTPS enforcement there.",
       "sources": [
         "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
-      ]
+      ],
+      "fix_plain": "Turn on \"always use HTTPS\" at your host or CDN so that every http:// URL redirects to https:// with a 301 or 308."
     },
     {
       "id": "urls-no-redirect-loops",
@@ -2392,7 +2457,8 @@
         "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
         "https://docs.astro.build/en/reference/configuration-reference/",
         "https://joost.blog/astro-seo-complete-guide/"
-      ]
+      ],
+      "fix_plain": "Each indexable page needs `<link rel=\"canonical\">` in its HTML that points to its own absolute https URL, in the same form (www or not, trailing slash or not) that the page is served on."
     },
     {
       "id": "urls-trailing-slash-consistency",
@@ -2412,7 +2478,8 @@
         "https://realmorrisliu.com/thoughts/fixing-astro-seo-cloudflare-trailing-slash/",
         "https://mirzapandzo.com/astro-vercel-trailingslash-and-redirects",
         "https://vercel.com/docs/project-configuration/vercel-json"
-      ]
+      ],
+      "title_plain": "Trailing-slash form is the same in canonicals, links, the sitemap and redirects"
     },
     {
       "id": "urls-www-nonwww-single-domain",
@@ -2432,7 +2499,8 @@
         "https://developers.cloudflare.com/pages/configuration/redirects/",
         "https://vercel.com/docs/routing/redirects",
         "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
-      ]
+      ],
+      "fix_plain": "Choose one host (www or no www). In your host or DNS settings, redirect the other one to it with a 301 or 308."
     },
     {
       "id": "urls-canonical-no-chain",
@@ -2502,7 +2570,8 @@
       "common_mistakes": "Expecting prefixDefaultLocale:true to auto-redirect `/` to /en/ without redirectToDefaultLocale:true; switching the prefix setting post-launch without adding old->new redirects.",
       "sources": [
         "https://docs.astro.build/en/guides/internationalization/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "urls-no-redirect-chains",
@@ -2612,7 +2681,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/integrations-guide/sitemap/",
         "https://developers.google.com/search/docs/specialty/international/localized-versions"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "urls-slug-hygiene",
@@ -2723,7 +2793,8 @@
         "https://docs.astro.build/en/reference/errors/image-missing-alt/",
         "https://developers.google.com/search/docs/appearance/google-images",
         "https://docs.astro.build/en/guides/images/"
-      ]
+      ],
+      "fix_plain": "Give every <img> an alt attribute: a short description for content images, and alt=\"\" for decorative ones."
     },
     {
       "id": "accessibility-skip-to-content-link",
@@ -2852,7 +2923,8 @@
       "sources": [
         "https://www.w3.org/WAI/tutorials/page-structure/headings/",
         "https://developer.chrome.com/docs/lighthouse/accessibility/scoring"
-      ]
+      ],
+      "fix_plain": "Use exactly one <h1> per page for the main heading, then <h2> and <h3> in order."
     },
     {
       "id": "accessibility-keyboard-operable",
@@ -3090,7 +3162,8 @@
         "https://docs.astro.build/en/guides/integrations-guide/cloudflare/",
         "https://docs.astro.build/en/guides/integrations-guide/vercel/",
         "https://developers.cloudflare.com/pages/framework-guides/deploy-an-astro-site/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-cloudflare-ssl-mode-full-strict",
@@ -3129,7 +3202,8 @@
       "sources": [
         "https://developers.cloudflare.com/pages/configuration/custom-domains/",
         "https://vercel.com/docs/domains/set-up-custom-domain"
-      ]
+      ],
+      "title_plain": "The production custom domain is attached and is the canonical host"
     },
     {
       "id": "platform-https-enforced-no-mixed-content",
@@ -3167,7 +3241,8 @@
       "platform_notes": "Cloudflare-specific. Does NOT apply to Vercel, where vercel.json headers apply to both static and serverless responses.",
       "sources": [
         "https://developers.cloudflare.com/pages/configuration/headers/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-cloudflare-ssr-404-not-prerendered",
@@ -3186,7 +3261,8 @@
       "sources": [
         "https://github.com/withastro/astro/issues/13932",
         "https://developers.cloudflare.com/pages/configuration/serving-pages/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-default-domain-noindex",
@@ -3205,7 +3281,8 @@
       "sources": [
         "https://vercel.com/kb/guide/avoiding-duplicate-content-with-vercel-app-urls",
         "https://developers.cloudflare.com/pages/configuration/preview-deployments/"
-      ]
+      ],
+      "fix_plain": "Send `X-Robots-Tag: noindex` on preview and default platform domains (*.vercel.app, *.pages.dev, *.netlify.app), or redirect them to the production domain."
     },
     {
       "id": "platform-jsonld-no-xss-injection",
@@ -3244,7 +3321,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/upgrade-to/v5/",
         "https://astro.build/blog/astro-5/"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-preview-deployments-noindex",
@@ -3283,7 +3361,8 @@
         "https://docs.astro.build/en/guides/images/",
         "https://docs.astro.build/en/guides/integrations-guide/cloudflare/",
         "https://vercel.com/docs/image-optimization"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-security-headers-baseline",
@@ -3303,7 +3382,8 @@
         "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security",
         "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html",
         "https://developers.cloudflare.com/pages/configuration/headers/"
-      ]
+      ],
+      "fix_plain": "Set these response headers at your host or CDN: Strict-Transport-Security, X-Content-Type-Options: nosniff, Referrer-Policy, Permissions-Policy, and frame protection (X-Frame-Options or CSP frame-ancestors)."
     },
     {
       "id": "platform-trailingslash-consistent",
@@ -3322,7 +3402,8 @@
       "sources": [
         "https://docs.astro.build/en/reference/configuration-reference/",
         "https://github.com/withastro/astro/issues/13900"
-      ]
+      ],
+      "title_plain": "Trailing-slash behaviour matches the platform routing"
     },
     {
       "id": "platform-www-apex-canonical-redirect",
@@ -3341,7 +3422,8 @@
       "sources": [
         "https://developers.cloudflare.com/pages/how-to/www-redirect/",
         "https://vercel.com/docs/domains/set-up-custom-domain"
-      ]
+      ],
+      "fix_plain": "Choose one host (www or no www). In your host or DNS settings, redirect the other one to it with a 301 or 308."
     },
     {
       "id": "platform-cloudflare-redirects-and-headers-limits",
@@ -3399,7 +3481,8 @@
         "https://docs.astro.build/en/reference/experimental-flags/csp/",
         "https://csp-evaluator.withgoogle.com",
         "https://developers.cloudflare.com/pages/configuration/headers/"
-      ]
+      ],
+      "title_plain": "Ship a Content-Security-Policy header"
     },
     {
       "id": "platform-vercel-headers-no-conflict",
@@ -3419,7 +3502,8 @@
         "https://docs.astro.build/en/guides/integrations-guide/vercel/",
         "https://vercel.com/docs/project-configuration/vercel-json",
         "https://github.com/withastro/astro/issues/13996"
-      ]
+      ],
+      "astro_only": true
     },
     {
       "id": "platform-security-txt-present",
@@ -3459,7 +3543,8 @@
         "https://docs.astro.build/en/guides/view-transitions/",
         "https://developers.cloudflare.com/web-analytics/get-started/",
         "https://webreaper.dev/posts/astro-google-tag-manager-ga4/"
-      ]
+      ],
+      "title_plain": "Analytics installed sitewide and firing pageviews (also on client-side navigation)"
     },
     {
       "id": "trust-cookie-consent-gdpr",
@@ -3649,7 +3734,9 @@
       "platform_notes": "Rendering concern; identical on Cloudflare Pages and Vercel.",
       "sources": [
         "https://docs.astro.build/en/guides/view-transitions/"
-      ]
+      ],
+      "title_plain": "Every page emits its own complete <head> meta set",
+      "fix_plain": "Every page must send its own title, description and canonical in its HTML. Do not rely on tags that were set by the previous page during client-side navigation."
     },
     {
       "id": "trust-privacy-policy-present-linked",

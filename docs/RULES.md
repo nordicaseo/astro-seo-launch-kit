@@ -1,6 +1,6 @@
-# Astro SEO Launch Kit — Full Rule Reference
+# SEO Launch Kit — Full Rule Reference
 
-Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 209 rules · version 2026-06-24.
+Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 210 rules · version 2026-11-29.
 
 ## Sections
 
@@ -24,7 +24,7 @@ The config and architecture decisions everything else depends on: the site URL, 
 
 ### 🔴 Generate every content-collection page via getStaticPaths (v5 entry.id)
 
-`foundations-content-collections-routes-generated` · **Critical** · stage: `build` · 🤖 automatable · check: `body_regex`
+`foundations-content-collections-routes-generated` · **Critical** · stage: `build` · 🤖 automatable · check: `body_regex` · 🅰️ Astro-only
 
 **What.** Markdown/MDX in content collections does not auto-create pages. A dynamic route (src/pages/blog/[...id].astro in v5) must call getCollection() in getStaticPaths() and return every entry. In the v5 content layer entries expose `id` (the old `slug` property was removed) and the config lives at src/content.config.ts (not src/content/config.ts).
 
@@ -83,6 +83,10 @@ In a layout/BaseHead component within <head>: `<script type="application/ld+json
 
 Static sites: put robots.txt in public/. Dynamic: src/pages/robots.txt.ts returning `new Response(body, { headers: { 'Content-Type': 'text/plain' } })`. Avoid having both a public/robots.txt and a conflicting src/pages route.
 
+**Fix (any stack).**
+
+Serve a real text file at /robots.txt with status 200 and Content-Type text/plain. Minimum content: `User-agent: *`, `Allow: /`, and a `Sitemap:` line.
+
 **Cloudflare / Vercel.** Both Cloudflare Pages and Vercel serve public/ files directly; no extra config for a static robots.txt.
 
 **How to verify.** `curl -I https://example.com/robots.txt` -> status 200 and a Content-Type header containing text/plain.
@@ -105,6 +109,10 @@ Static sites: put robots.txt in public/. Dynamic: src/pages/robots.txt.ts return
 
 defineConfig({ site: 'https://www.example.com' }) with no trailing slash. For multi-environment builds read an env var: `site: process.env.SITE_URL ?? 'https://www.example.com'`, and set SITE_URL in the platform's environment-variable settings (production = canonical domain, preview = preview URL). Build canonicals with `new URL(Astro.url.pathname, Astro.site).href`.
 
+**Fix (any stack).**
+
+Put `<link rel="canonical" href="https://your-domain.com/...">` in the <head> of every page, with the real production domain and https. Check that no page points to localhost or a preview domain.
+
 **Cloudflare / Vercel.** Cloudflare Pages: set SITE_URL under Settings > Environment Variables (Production). Vercel: set SITE_URL under Project Settings > Environment Variables (Production). Otherwise build-time only, no platform difference.
 
 **How to verify.** GET / and parse <link rel="canonical"> href: assert it is absolute and its scheme+host exactly match the production origin. In CI also assert dist/sitemap-0.xml exists and every <loc> starts with the production origin, and that `grep -r 'localhost' dist/ --include='*.html' --include='*.xml'` returns nothing.
@@ -117,7 +125,7 @@ defineConfig({ site: 'https://www.example.com' }) with no trailing slash. For mu
 
 ### 🔴 Install the correct platform adapter when any route uses SSR
 
-`foundations-ssr-adapter-installed` · **Critical** · stage: `build` · 🤖 automatable · check: `manual`
+`foundations-ssr-adapter-installed` · **Critical** · stage: `build` · 🤖 automatable · check: `manual` · 🅰️ Astro-only
 
 **What.** If output is 'server' or any route sets prerender=false, the matching adapter must be installed and configured: @astrojs/cloudflare for Cloudflare Pages/Workers, @astrojs/vercel for Vercel. Pure static sites need no adapter.
 
@@ -139,7 +147,7 @@ Run `npx astro add cloudflare` or `npx astro add vercel` to add the adapter to d
 
 ### 🔴 Prerender all indexable pages to static HTML (output static, no needless SSR)
 
-`foundations-static-prerender-indexable-pages` · **Critical** · stage: `build` · 🤖 automatable · check: `html_element`
+`foundations-static-prerender-indexable-pages` · **Critical** · stage: `build` · 🤖 automatable · check: `html_element` · 🅰️ Astro-only
 
 **What.** Every SEO-critical route must be statically prerendered. In Astro v5 output defaults to 'static'; routes with `export const prerender = false` are server-rendered per request and excluded from the auto-generated sitemap. output: 'hybrid' was removed in v5 — use 'static' with per-route prerender=false opt-out (or 'server' with explicit prerender=true on static pages).
 
@@ -161,7 +169,7 @@ Keep the default `output: 'static'` and do nothing extra for content pages. Fetc
 
 ### 🟠 Set base only for subdirectory deployments, otherwise leave it default
 
-`foundations-base-config-matches-deployment` · **High** · stage: `build` · 🤖 automatable · check: `http_status`
+`foundations-base-config-matches-deployment` · **High** · stage: `build` · 🤖 automatable · check: `http_status` · 🅰️ Astro-only
 
 **What.** The astro `base` option must match the deployment path: set `base: '/blog'` only when the site lives at example.com/blog/, and leave it unset (default '/') for root deployments. A wrong base prefixes all asset and internal-link paths incorrectly.
 
@@ -205,7 +213,7 @@ The v5 content layer derives the entry id from the filename — name files lower
 
 ### 🟠 Enforce required SEO frontmatter via the collection Zod schema
 
-`foundations-collection-schema-required-seo-fields` · **High** · stage: `build` · 🤖 automatable · check: `manual`
+`foundations-collection-schema-required-seo-fields` · **High** · stage: `build` · 🤖 automatable · check: `manual` · 🅰️ Astro-only
 
 **What.** The defineCollection Zod schema (in src/content.config.ts, the v5 path) must mark title, description, and pubDate as required, ideally with sensible length bounds, and must use a loader. Missing fields should fail the build, not ship.
 
@@ -246,6 +254,10 @@ const blog = defineCollection({
 **Fix (Astro).**
 
 Create src/pages/404.astro. On Cloudflare Pages (static) 404.html is auto-served with a 404 status. On Cloudflare Workers add `not_found_handling` to wrangler.toml. For SSR, return the 404 response from middleware/the adapter. Verify on a real deployment.
+
+**Fix (any stack).**
+
+A URL that does not exist must return HTTP status 404, not 200 with a "not found" message. Configure the 404 page of your host, and do not send unknown paths to the app shell with a 200.
 
 **Cloudflare / Vercel.** Cloudflare Pages static: auto 404. Cloudflare Workers: wrangler.toml not_found_handling. Vercel: confirm on a real deploy; may need adapter-level config.
 
@@ -303,7 +315,7 @@ In Astro SSG, implement filtering client-side and keep state in URL fragments (#
 
 ### 🟠 Hydrate islands with the least-eager client directive that works
 
-`foundations-minimal-deferred-client-directives` · **High** · stage: `build` · 🤖 automatable · check: `lighthouse`
+`foundations-minimal-deferred-client-directives` · **High** · stage: `build` · 🤖 automatable · check: `lighthouse` · 🅰️ Astro-only
 
 **What.** Each interactive island should use the least-eager directive that still delivers the needed UX: client:load only for truly critical first-screen interactions, client:idle for secondary above-fold UI, client:visible for below-fold, client:media for viewport-conditional. Avoid wrapping whole layout shells or static lists in hydrated framework components.
 
@@ -325,7 +337,7 @@ Audit every `client:` directive and downgrade where possible: nav dropdown above
 
 ### 🟠 Keep SEO-critical content out of client:only and server:defer islands
 
-`foundations-no-seo-content-in-unrendered-islands` · **High** · stage: `build` · 🤖 automatable · check: `body_regex`
+`foundations-no-seo-content-in-unrendered-islands` · **High** · stage: `build` · 🤖 automatable · check: `body_regex` · 🅰️ Astro-only
 
 **What.** H1s, primary article/body text, and important metadata must live in server-rendered HTML, not inside client:only components (which emit zero server HTML) or server:defer Server Islands (whose deferred content is fetched client-side, leaving only the fallback slot server-rendered). client:load/idle/visible components DO include static HTML and are safe for content.
 
@@ -379,6 +391,10 @@ Build src/components/BaseHead.astro with a typed props interface (title, descrip
 
 Set trailingSlash in astro.config.mjs, then enforce the matching redirect at the platform. Cloudflare Pages: add `_redirects` entries (or a Redirect Rule). Vercel: set the `trailingSlash` key in vercel.json. Make the platform setting consistent with Astro's config to avoid conflicting redirects.
 
+**Fix (any stack).**
+
+Choose one URL form (with or without the trailing slash). Redirect the other form to it with a 301, and use the chosen form in canonicals, links and the sitemap.
+
 **Cloudflare / Vercel.** Cloudflare Pages needs explicit _redirects. Vercel uses the trailingSlash key in vercel.json. Both can conflict with Astro config — test on a real deploy.
 
 **How to verify.** GET the wrong form (e.g. /any-page/ when config is 'never') and assert status 301 with Location pointing to the canonical form; run the reverse test for 'always'.
@@ -413,7 +429,7 @@ Use a SchemaGraph.astro component that emits `{ '@context': 'https://schema.org'
 
 ### 🟡 Prevent layout shift when using View Transitions (ClientRouter)
 
-`foundations-view-transitions-no-cls` · **Medium** · stage: `post-launch` · 👤 manual · check: `manual`
+`foundations-view-transitions-no-cls` · **Medium** · stage: `post-launch` · 👤 manual · check: `manual` · 🅰️ Astro-only
 
 **What.** If using Astro's <ClientRouter /> (the v5 rename of <ViewTransitions />), page navigations must not cause layout shifts. Shared elements need matching transition:name values and matching computed dimensions across pages, since post-navigation shifts count toward CLS.
 
@@ -448,6 +464,10 @@ Whether search engines can find, fetch, and index your pages: robots.txt, sitema
 **Fix (Astro).**
 
 Create `src/pages/404.astro`. In static output Astro emits a `404.html` served with a true 404 by both platforms. In SSR output you must set `Astro.response.status = 404` in the frontmatter, or it returns 200.
+
+**Fix (any stack).**
+
+A URL that does not exist must return HTTP status 404, not 200 with a "not found" message. Configure the 404 page of your host, and do not send unknown paths to the app shell with a 200.
 
 **Cloudflare / Vercel.** Cloudflare Pages SSR/hybrid: do NOT add `export const prerender = true` to 404.astro — it triggers Cloudflare error 1042 (Astro GH #13932, open as of 2025). Vercel SSR has had a 404-status regression (GH #14877) — verify on your adapter version.
 
@@ -515,6 +535,10 @@ Ensure robots.txt does not Disallow key paths (/blog/, /products/) and that thos
 
 Audit your base layout for conditional noindex logic. Gate on `import.meta.env.PROD` and never default to noindex: `const robots = import.meta.env.PROD ? undefined : 'noindex,nofollow'`. Only render the tag for genuinely restricted pages. Ensure the production deploy is a true production build (PROD true).
 
+**Fix (any stack).**
+
+Remove the noindex from every page that must rank: the `<meta name="robots" content="noindex">` tag and the `X-Robots-Tag: noindex` response header. Look for a noindex that was set for a staging site, a layout or a template and then shipped to production.
+
 **Cloudflare / Vercel.** Cloudflare Pages `_headers` and Vercel `vercel.json` headers can set `X-Robots-Tag` globally — audit those files for accidental noindex rules.
 
 **How to verify.** GET every intended-to-be-indexed page -> parse <head> for `meta[name=robots]` / `meta[name=googlebot]` and assert content does not contain `noindex`; also assert the `X-Robots-Tag` response header has no `noindex`.
@@ -537,9 +561,13 @@ Audit your base layout for conditional noindex logic. Gate on `import.meta.env.P
 
 Prefer a static `public/robots.txt`. For environment-specific rules, generate it from `src/pages/robots.txt.ts` (`export const GET`) gated on `import.meta.env.PROD` (Vite replaces it at build time) and mark `export const prerender = true` for SSR/hybrid. Add a post-deploy CI assertion: `curl -s https://yourdomain.com/robots.txt | grep -i 'disallow: /'` must return nothing.
 
+**Fix (any stack).**
+
+Open /robots.txt. Remove `Disallow: /` from the `User-agent: *` group and from every group that names Googlebot or Bingbot. A crawler obeys the group that names it, so a block for one named crawler stays in force even when `User-agent: *` allows all.
+
 **Cloudflare / Vercel.** Neither Cloudflare Pages nor Vercel injects a default robots.txt; the file is entirely owned by your project and served from the build output root.
 
-**How to verify.** GET /robots.txt -> assert HTTP 200 and Content-Type text/plain; parse all User-agent groups and assert no bare `Disallow: /` (or `/*`) applies to `*` or any Googlebot agent.
+**How to verify.** GET /robots.txt -> assert HTTP 200 and Content-Type text/plain; parse all User-agent groups and assert no bare `Disallow: /` (or `/*`) applies to `*` or any Googlebot agent. Evaluate `/` for `User-agent: *` and for the groups that name Googlebot and Bingbot: a crawler obeys the group that names it, so `Allow: /` under `*` does not undo `Disallow: /` under `User-agent: Googlebot`.
 
 **Common mistakes.** Copying a staging/preview robots.txt to production; a CI pipeline that does not differentiate environments; placing robots.txt in src/ instead of public/.
 
@@ -559,6 +587,10 @@ Prefer a static `public/robots.txt`. For environment-specific rules, generate it
 
 `npx astro add sitemap`, then set `site: 'https://www.example.com'` in astro.config.mjs (required — the integration uses it as the base for all `<loc>` and throws without it). The sitemap is generated only at build, never by `astro dev`. For SSR/hybrid ensure the sitemap files land in the prerendered (static) portion of the build.
 
+**Fix (any stack).**
+
+Serve an XML sitemap at /sitemap.xml that lists every public page as an absolute https:// URL on your production domain. Rebuild it on each deploy. Check that it returns XML, and that no URL is on localhost, a preview domain or an old domain.
+
 **Cloudflare / Vercel.** Both Cloudflare Pages and Vercel serve the static XML from the build root with no extra config.
 
 **How to verify.** GET /sitemap-index.xml -> assert 200, Content-Type contains `xml`, body contains `<sitemapindex`. GET each child /sitemap-N.xml -> assert every `<loc>` starts with the canonical `https://` origin and none start with `/` or `http://`.
@@ -566,6 +598,30 @@ Prefer a static `public/robots.txt`. For environment-specific rules, generate it
 **Common mistakes.** Installing the package but not adding `sitemap()` to integrations; omitting `site:` or pointing it at localhost/staging; checking only in dev; assuming SSR auto-generates sitemap entries.
 
 **Sources.** <https://docs.astro.build/en/guides/integrations-guide/sitemap/> · <https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap>
+
+---
+
+### 🔴 Indexable content and links are in the HTML the server sends, not added by JavaScript only
+
+`crawlability-content-in-initial-html` · **Critical** · stage: `build` · 🤖 automatable · check: `rendered_html`
+
+**What.** All indexable content (body text, headings, internal links, structured data) must be present in the initial HTML response, not injected only by client-side JavaScript after load.
+
+**Why it matters.** Googlebot indexes raw HTML at once and renders JavaScript later, with a delay that can be hours to weeks, and not always. The crawlers of ChatGPT, Claude and Perplexity do not run JavaScript at all: a page whose content is built in the browser is an empty page to them. Astro SSG delivers full HTML by default; a client-rendered single-page app delivers none.
+
+**Fix (Astro).**
+
+Keep primary content in `.astro` templates. Ensure Astro Islands (client:load/visible/idle) render only supplementary UI, never the main indexable text or navigation links.
+
+**Fix (any stack).**
+
+Send the content in the HTML. Render public pages on the server or prerender them to static HTML at build time, so the text, headings, links, title, description and canonical are in the first response. Test it: open the page with JavaScript turned off, or run `curl -s URL` and look for your headline.
+
+**How to verify.** GET the page and read the raw HTML without running JavaScript -> assert the main text, the headings and the internal `<a href>` links are in it. The auditor does this for every sampled page and, when Chrome is installed, compares the raw HTML with the page after JavaScript ran (text length, links, title, description, canonical, H1).
+
+**Common mistakes.** Shipping a single-page app (Vite, Create React App, an AI app builder) as the public marketing site; loading the page body in useEffect or a client-only island; setting title and meta tags with a browser-side helper; fetching navigation links via JavaScript (orphaning downstream pages).
+
+**Sources.** <https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics> · <https://docs.astro.build/en/reference/configuration-reference/>
 
 ---
 
@@ -643,6 +699,10 @@ Choose one method per page: noindex (no Disallow) for removal from results; Disa
 
 Vercel: auto-sets `X-Robots-Tag: noindex` on non-production *.vercel.app previews, but NOT on a custom domain assigned to a non-production branch — add it via vercel.json headers. Cloudflare Pages: auto-noindexes branch preview hash URLs but NOT the production `project.pages.dev` subdomain — add `https://*.pages.dev/* X-Robots-Tag: noindex` to `_headers`.
 
+**Fix (any stack).**
+
+Send `X-Robots-Tag: noindex` on preview and default platform domains (*.vercel.app, *.pages.dev, *.netlify.app), or protect them with a login. Keep the production domain indexable.
+
 **Cloudflare / Vercel.** Vercel: gap is custom domains on non-prod branches. Cloudflare Pages: gap is the production project.pages.dev subdomain — must be set in _headers.
 
 **How to verify.** curl -I against each preview URL (and the *.pages.dev / preview custom domain) -> assert the `X-Robots-Tag` header contains `noindex`.
@@ -685,6 +745,10 @@ Ensure `public/robots.txt` has no `Disallow: /_astro/`, `/assets/`, `/css/`, or 
 
 Add `Sitemap: https://yoursite.com/sitemap-index.xml` to `public/robots.txt`, or in a `src/pages/robots.txt.ts` endpoint return `Sitemap: ${new URL('sitemap-index.xml', site).href}`. The URL must match `site` in astro.config.mjs.
 
+**Fix (any stack).**
+
+Add one line to robots.txt: `Sitemap: https://your-domain.com/sitemap.xml` (an absolute URL).
+
 **How to verify.** GET /robots.txt -> grep `^Sitemap:` -> assert value is an absolute https:// URL ending in sitemap-index.xml -> GET that URL -> assert HTTP 200.
 
 **Common mistakes.** Relative path; pointing to sitemap-0.xml instead of the index; omitting the directive.
@@ -704,6 +768,10 @@ Add `Sitemap: https://yoursite.com/sitemap-index.xml` to `public/robots.txt`, or
 **Fix (Astro).**
 
 Filter routes at generation: `getCollection('blog', ({data}) => !data.draft)` so drafts never become pages. Exclude utility paths with the sitemap `filter()` option (e.g. exclude `/admin/`, `/tags/`, URLs with `?`); use `serialize()` returning undefined for fine-grained exclusion. Remember content-collection entries do not auto-create routes.
+
+**Fix (any stack).**
+
+List only pages that return 200, have no noindex, are not blocked in robots.txt and are their own canonical. Remove redirected, deleted and noindex URLs from the sitemap, or fix those pages.
 
 **How to verify.** Count `<url>` entries vs `find dist -name '*.html' | wc -l` (minus known non-indexable pages); diff should be zero or explained. Then GET each `<loc>` and assert HTTP 200 (no 3xx/4xx) and no noindex.
 
@@ -735,7 +803,7 @@ Filter routes at generation: `getCollection('blog', ({data}) => !data.draft)` so
 
 ### 🟠 Indexable SSR (prerender=false) routes are added to the sitemap manually
 
-`crawlability-sitemap-ssr-routes-included` · **High** · stage: `build` · 👤 manual · check: `manual`
+`crawlability-sitemap-ssr-routes-included` · **High** · stage: `build` · 👤 manual · check: `manual` · 🅰️ Astro-only
 
 **What.** @astrojs/sitemap auto-discovers only statically built routes. On-demand rendered routes (prerender=false / output:'server') that should be indexed must be added via the `customPages` option or a custom sitemap endpoint.
 
@@ -777,9 +845,9 @@ Set `trailingSlash: 'never'` or `'always'` and a matching `build.format` ('file'
 
 ---
 
-### 🟡 robots.txt AI crawler policy is intentional (training vs search bots)
+### 🟠 robots.txt AI crawler policy is intentional (training vs search bots)
 
-`crawlability-ai-crawler-policy-intentional` · **Medium** · stage: `pre-launch` · 👤 manual · check: `manual`
+`crawlability-ai-crawler-policy-intentional` · **High** · stage: `pre-launch` · 🤖 automatable · check: `robots`
 
 **What.** robots.txt should make a deliberate, documented choice for AI training crawlers (GPTBot, ClaudeBot, Google-Extended, Bytespider) vs AI search/retrieval bots (OAI-SearchBot, Claude-SearchBot, PerplexityBot), which are distinct bots with different purposes.
 
@@ -789,11 +857,35 @@ Set `trailingSlash: 'never'` or `'always'` and a matching `build.format` ('file'
 
 In `public/robots.txt`, add explicit rules per business intent, e.g. allow retrieval bots and block training bots, while keeping `User-agent: *` / `Allow: /` so Googlebot is never blocked. Include the `Sitemap:` directive. The `astro-ai-robots-txt` package can help generate these rules.
 
-**How to verify.** Read /robots.txt and confirm at least one AI crawler (GPTBot/ClaudeBot/Google-Extended) has an explicit Allow/Disallow matching the documented decision, and that the wildcard rule does not block all bots.
+**Fix (any stack).**
+
+Decide per crawler. To be found and cited in AI answers, allow the search and user crawlers: OAI-SearchBot and ChatGPT-User (ChatGPT), PerplexityBot and Perplexity-User (Perplexity), Claude-SearchBot and Claude-User (Claude). To keep content out of model training, block only the training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot. Some hosts and CDNs add AI blocks to robots.txt for you (for example the managed robots.txt in Cloudflare); turn that off if you did not choose it.
+
+**How to verify.** Parse robots.txt and evaluate `/` for each AI crawler by its own group (falling back to `User-agent: *`): the AI search and user crawlers (OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User) and the training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot). Warn when a search or user crawler is blocked; report blocked training crawlers as a choice.
 
 **Common mistakes.** An accidental `User-agent: * / Disallow: /` from dev that also blocks Google; blocking GPTBot expecting it to remove the site from ChatGPT search.
 
 **Sources.** <https://www.mersel.ai/blog/how-to-block-or-allow-ai-bots-on-your-website> · <https://delucis.github.io/astro-ai-robots-txt/>
+
+---
+
+### 🟠 Search and AI crawlers are not refused by a firewall, CDN or host rule
+
+`crawlability-bots-not-blocked-by-firewall` · **High** · stage: `pre-launch` · 🤖 automatable · check: `http_status`
+
+**What.** A request that carries a crawler's user agent (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, GPTBot, ClaudeBot) must get the same 200 response as a browser, not a 403, a 429 or a challenge page.
+
+**Why it matters.** Bot protection works at the network edge and is invisible in robots.txt and in the page source. A site can have a perfect robots.txt and still refuse every AI crawler, because a CDN or host setting that blocks AI bots is on, sometimes by default. The page then cannot be read or cited by those assistants, and the owner sees nothing wrong in a browser.
+
+**Fix (Astro).**
+
+Open the bot settings of your CDN or host and allow the crawlers you want. In Cloudflare, look for the "Block AI bots" setting, AI Crawl Control and the managed robots.txt setting, and allow the search crawlers there. On other hosts, check the firewall and bot-protection rules for user-agent blocks and for challenges on non-browser clients. Keep protection against fake copies of a crawler: that is correct behaviour.
+
+**How to verify.** GET the homepage with a browser user agent, then with each crawler's user agent, from the same network -> compare the status codes and look for a challenge page (403/429/503 with a challenge body, or a `cf-mitigated` header). A firewall that verifies crawler IP addresses also refuses this test for Googlebot and Bingbot, so a refusal of only those two is a warning to confirm in Search Console (URL Inspection, live test), not proof of a block.
+
+**Common mistakes.** Leaving a CDN's AI-bot block on without knowing it; a rate limit or challenge rule that matches every non-browser user agent; blocking by user agent in middleware; checking only robots.txt and concluding that crawlers have access.
+
+**Sources.** <https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot> · <https://developers.openai.com/api/docs/bots> · <https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler>
 
 ---
 
@@ -814,26 +906,6 @@ Replace CSS background-image heroes with `<Image src={heroImg} alt='...' />` plu
 **Common mistakes.** Hero/feature sections built with `div style='background-image:url(...)'`, blocking Google Images indexing.
 
 **Sources.** <https://developers.google.com/search/docs/appearance/google-images>
-
----
-
-### 🟡 Indexable content and links are in the server-rendered HTML, not JS-only
-
-`crawlability-content-in-initial-html` · **Medium** · stage: `build` · 🤖 automatable · check: `body_regex`
-
-**What.** All indexable content (body text, headings, internal links, structured data) must be present in the initial HTML response, not injected only by client-side JavaScript after load.
-
-**Why it matters.** Googlebot indexes raw HTML immediately and re-renders JS at a variable delay (hours to weeks); content available only after JS execution may be indexed late or not at all. Astro SSG delivers full HTML by default — preserve that advantage.
-
-**Fix (Astro).**
-
-Keep primary content in `.astro` templates. Ensure Astro Islands (client:load/visible/idle) render only supplementary UI, never the main indexable text or navigation links.
-
-**How to verify.** GET the page and inspect the raw HTML body without executing JS -> assert critical text content and internal `<a href>` links are present in the string (e.g. disable JS in DevTools and confirm content/links remain).
-
-**Common mistakes.** Loading blog body text via a client:load island; fetching navigation links via JavaScript (orphaning downstream pages).
-
-**Sources.** <https://docs.astro.build/en/reference/configuration-reference/>
 
 ---
 
@@ -1013,6 +1085,10 @@ Use @astrojs/sitemap `filter()` to exclude low-value pages and robots.txt Disall
 
 Create `public/llms.txt` (or `src/pages/llms.txt.ts` with `export const prerender = true`) starting with an H1, a one-line blockquote description, and a curated list of Markdown links to real pages. For llms-full.txt, render content to plain Markdown with `Content-Type: text/plain; charset=utf-8`.
 
+**Fix (any stack).**
+
+Optional. Add a plain-text or Markdown file at /llms.txt that names the site and links to its key pages. Check that the URL returns that file and not your app page.
+
 **Cloudflare / Vercel.** Static file in public/ works identically on Cloudflare Pages and Vercel.
 
 **How to verify.** GET /llms.txt -> assert 200, Content-Type text/plain, body starts with `#` and contains at least one Markdown link `[text](url)` to a real (200) page.
@@ -1081,6 +1157,10 @@ Keep Astro's default `<meta charset="UTF-8" />` as the very first child of <head
 
 In the root layout: `<html lang={lang ?? 'en'}>`, exposing `lang` as a prop. For multilingual sites set it from Astro's built-in i18n routing via `Astro.currentLocale`.
 
+**Fix (any stack).**
+
+Set the language on the root element, for example `<html lang="en">`.
+
 **How to verify.** Assert document.documentElement.getAttribute('lang') is non-empty and matches /^[a-z]{2,3}(-[A-Z]{2,3})?$/. Lighthouse accessibility audit also flags a missing/invalid lang.
 
 **Common mistakes.** lang left empty; lang="en" on a non-English site; lang missing so the document inherits no language.
@@ -1100,6 +1180,10 @@ In the root layout: `<html lang={lang ?? 'en'}>`, exposing `lang` as a prop. For
 **Fix (Astro).**
 
 In BaseHead.astro build an absolute URL: `<meta property="og:image" content={new URL(ogImage, Astro.site).href} />` (set `site` in astro.config.mjs). Add og:image:width/height/alt and mirror to twitter:image. Store static images at 1200x630 in public/og/, or generate them (see dynamic OG rule).
+
+**Fix (any stack).**
+
+Add `<meta property="og:image">` with an absolute https URL to a 1200x630 image, and the same for twitter:image. Social and chat apps do not run JavaScript, so the tag must be in the HTML the server sends.
 
 **Cloudflare / Vercel.** Vercel: generate on demand with @vercel/og in an Astro endpoint. Cloudflare Pages: use workers-og / Satori in a Pages Function.
 
@@ -1122,6 +1206,10 @@ In BaseHead.astro build an absolute URL: `<meta property="og:image" content={new
 **Fix (Astro).**
 
 In src/layouts/BaseHead.astro accept a required `title` prop (no default fallback) and render `<title>{title}</title>`; type it as `string` so the build errors when omitted. For content collections, mark `title` required in the Zod schema in src/content.config.ts. Add an `astro:build:done` integration that collects all titles from dist/**/*.html into a Set and fails on duplicates.
+
+**Fix (any stack).**
+
+Give every page its own <title> in the HTML the server sends. Do not use one title for the whole site.
 
 **Cloudflare / Vercel.** Build-time concern; no Cloudflare Pages / Vercel difference.
 
@@ -1187,6 +1275,10 @@ Put favicon.ico, favicon.svg, favicon-32x32.png, apple-touch-icon.png in public/
 
 Accept a required `description` prop in BaseHead.astro and render `<meta name="description" content={description} />`. In content collections enforce `description: z.string().min(70).max(165)`. Add an astro:build:done check for empties, duplicates, and length outliers.
 
+**Fix (any stack).**
+
+Give every page its own `<meta name="description">` of about 130 to 160 characters, in the HTML the server sends.
+
 **How to verify.** `grep -rL 'name="description"' dist --include='*.html'` empty (none missing); `grep -roh 'name="description" content="[^"]*"' dist --include='*.html' | sort | uniq -d` empty (no duplicates); measure content length and flag <70 or >165.
 
 **Common mistakes.** content={description ?? ''} so the tag exists but is empty; tag/pagination pages share one templated description; auto-generated first-paragraph descriptions running 200+ chars.
@@ -1207,6 +1299,10 @@ Accept a required `description` prop in BaseHead.astro and render `<meta name="d
 
 In BaseHead.astro: `<meta property="og:title" content={title} />`, `<meta property="og:description" content={description} />`, `<meta property="og:url" content={canonicalURL} />` (reuse the canonical variable), `<meta property="og:type" content={ogType ?? 'website'} />` ('article' in post layouts), and `<meta property="og:site_name" content={SITE_NAME} />` from src/config.ts. Always use `property=`, not `name=`.
 
+**Fix (any stack).**
+
+Add og:title, og:description, og:url, og:type and og:site_name to the <head> of every page, in the HTML the server sends.
+
 **How to verify.** Assert each og:* tag exists with non-empty content; og:url is absolute https:// and equals link[rel=canonical] href; og:type is lowercase 'website'/'article'; blog posts use 'article'. View in opengraph.xyz / LinkedIn Post Inspector.
 
 **Common mistakes.** Using name="og:title"; og:url with UTM params or http://; trailing-slash mismatch with canonical; capital 'Article'; og:site_name set to the domain.
@@ -1226,6 +1322,10 @@ In BaseHead.astro: `<meta property="og:title" content={title} />`, `<meta proper
 **Fix (Astro).**
 
 In BaseHead.astro: `<meta name="twitter:card" content="summary_large_image" />` plus `<meta name="twitter:title" content={title} />`, `<meta name="twitter:description" content={description} />`, `<meta name="twitter:image" content={socialImageURL} />`, `<meta name="twitter:image:alt" content={ogImageAlt ?? title} />`. Add twitter:site only if a handle is configured; never render it empty. Use `name=`, not `property=`.
+
+**Fix (any stack).**
+
+Add `<meta name="twitter:card" content="summary_large_image">` to the <head>.
 
 **How to verify.** Assert meta[name="twitter:card"].content === 'summary_large_image'. Assert twitter:image (if present) is absolute https://; twitter:image:alt non-empty; twitter:site (if present) starts with '@'. Validate with a Twitter/X card validator.
 
@@ -1268,6 +1368,10 @@ Create a prerendered Astro endpoint, e.g. src/pages/og/[slug].png.ts with `expor
 **Fix (Astro).**
 
 Keep the H1 in page content (not BaseHead.astro); for Markdown/MDX ensure exactly one top-level `# Heading` and avoid a duplicate H1 in the layout. Enforce heading order in content via a remark/rehype plugin, and add an astro:build:done check (or axe 'heading-order' rule) over dist HTML.
+
+**Fix (any stack).**
+
+Use exactly one <h1> per page for the main heading, then <h2> and <h3> in order.
 
 **How to verify.** `find dist -name '*.html' | xargs grep -c '<h1' | grep -v ':1$'` lists pages with zero or multiple H1s. Run axe 'heading-order' to flag skipped levels per page.
 
@@ -1543,6 +1647,10 @@ In the homepage layout for local sites: `{ '@context':'https://schema.org','@typ
 
 In src/pages/index.astro (or a layout gated on `Astro.url.pathname === '/'`): `{ '@context':'https://schema.org','@type':'Organization', name: SITE_NAME, url: import.meta.env.SITE, logo:{ '@type':'ImageObject', url: LOGO_URL }, sameAs: SOCIAL_LINKS }`. Serve the logo via astro:assets from src/assets/ (PNG >=112px). Keep SITE_NAME and a SOCIAL_LINKS array (LinkedIn, X, Facebook, Instagram, YouTube, GitHub, Wikidata) in src/consts.ts.
 
+**Fix (any stack).**
+
+Add one `<script type="application/ld+json">` block to the homepage with an Organization object: name, url, logo and sameAs (your social profiles). Build it with JSON.stringify so it is valid JSON.
+
 **How to verify.** Fetch homepage; parse ld+json; find @type matching Organization or subtype; assert name and url are non-empty. GET logo.url -> assert 200, Content-Type starts with image/ and is not image/svg+xml, dimensions >=112x112. For each sameAs URL assert absolute HTTPS and 200 (warn, not error, if sameAs absent).
 
 **Common mistakes.** Using @type 'WebSite' alone to represent the brand; omitting or pointing logo at an SVG; putting Organization schema on every page; listing a personal social account instead of the brand page; omitting Wikidata.
@@ -1628,6 +1736,10 @@ In the video/blog layout, inject VideoObject (in the same @graph as Article if a
 **Fix (Astro).**
 
 Co-locate with the Organization block on the homepage: `{ '@context':'https://schema.org','@type':'WebSite', name: SITE_NAME, url: import.meta.env.SITE }`. Set `site:` in astro.config.mjs to the deployed domain so url matches the canonical. If a legacy potentialAction/SearchAction block exists, remove it.
+
+**Fix (any stack).**
+
+Add a WebSite object (name and url) to the JSON-LD on the homepage.
 
 **Cloudflare / Vercel.** Ensure Astro `site` matches the actual deployed domain on Cloudflare Pages or Vercel.
 
@@ -2343,7 +2455,7 @@ In component <style>: .faq { content-visibility: auto; contain-intrinsic-size: 0
 
 ### ⚪ Astro prefetch (and optional client prerender) enabled for instant internal navigation
 
-`performance-prefetch-prerender-navigation` · **Low** · stage: `build` · 🤖 automatable · check: `html_element`
+`performance-prefetch-prerender-navigation` · **Low** · stage: `build` · 🤖 automatable · check: `html_element` · 🅰️ Astro-only
 
 **What.** Astro's built-in prefetch preloads internal links on hover/focus/viewport, and optionally experimental.clientPrerender upgrades that to full Speculation Rules prerendering in Chromium (with prefetch fallback in Firefox/Safari), making subsequent navigations feel near-instant.
 
@@ -2400,6 +2512,10 @@ Use <Image /> / <Picture /> from astro:assets — width/height are inferred auto
 **Fix (Astro).**
 
 <Image> from astro:assets requires the alt prop and will error at build if omitted — pass alt={...} with a concise human description, or alt="" explicitly for decorative imagery. Source alt from CMS/frontmatter fields rather than hardcoding when content-driven.
+
+**Fix (any stack).**
+
+Give every <img> an alt attribute: a short description for content images, and alt="" for decorative ones.
 
 **Cloudflare / Vercel.** No platform difference.
 
@@ -2501,7 +2617,7 @@ Option A (idiomatic, stable since 5.10.0): set a layout attr — <Image layout='
 
 ### 🟠 Significant images use <Image>/<Picture> from astro:assets, not bare <img>
 
-`images-use-astro-assets-component` · **High** · stage: `build` · 🤖 automatable · check: `html_element`
+`images-use-astro-assets-component` · **High** · stage: `build` · 🤖 automatable · check: `html_element` · 🅰️ Astro-only
 
 **What.** Local and remote content images should be rendered through the Astro <Image> or <Picture> component rather than bare <img> tags. This is the foundation that enables dimension inference, format conversion, responsive srcset, and required alt enforcement.
 
@@ -2643,6 +2759,10 @@ Set `site` in astro.config.mjs, then in the shared layout loop over i18n.locales
 
 Handled at the hosting layer. Both Cloudflare Pages and Vercel enforce HTTPS redirects automatically for custom domains. Verify a custom _redirects rule or upstream reverse proxy is not bypassing it.
 
+**Fix (any stack).**
+
+Turn on "always use HTTPS" at your host or CDN so that every http:// URL redirects to https:// with a 301 or 308.
+
 **Cloudflare / Vercel.** Automatic on both Cloudflare Pages and Vercel for custom domains; if a custom proxy sits in front, configure HTTPS enforcement there.
 
 **How to verify.** GET http://example.com/ over plain HTTP -> assert status 301/308 with Location `https://example.com/`.
@@ -2709,6 +2829,10 @@ SSR with @astrojs/cloudflare or @astrojs/vercel: astro.config.mjs `redirects: { 
 
 In your base layout (e.g. src/layouts/BaseHead.astro) add `<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />`. Using `.pathname` (not `Astro.url.href`) keeps the URL absolute via Astro.site and automatically drops query parameters. Set `site` in astro.config.mjs to the production domain. For dynamic routes with a different preferred URL, pass an explicit canonical prop. Paginated pages should self-canonicalize (page 2 -> page 2), not all point to page 1.
 
+**Fix (any stack).**
+
+Each indexable page needs `<link rel="canonical">` in its HTML that points to its own absolute https URL, in the same form (www or not, trailing slash or not) that the page is served on.
+
 **Cloudflare / Vercel.** Ensure Astro `site` uses the production custom domain, not the *.pages.dev (Cloudflare) or *.vercel.app (Vercel) preview URL.
 
 **How to verify.** GET each sampled page, parse <head>: assert exactly one <link rel="canonical"> exists, its href matches `^https://`, contains no `?`, and equals the page's own served URL byte-for-byte (including trailing-slash form). `curl -s https://example.com/about/ | grep 'rel="canonical"'` should return the exact self URL.
@@ -2752,6 +2876,10 @@ Cloudflare Pages no-slash sites: `build: { format: 'file' }` + `trailingSlash: '
 **Fix (Astro).**
 
 This is a platform/DNS concern, not Astro config. Cloudflare Pages: `public/_redirects` is path-only and cannot match by hostname, so configure a dashboard Redirect Rule (or Bulk Redirect) for the www->apex (or apex->www) redirect. Vercel: add both domains in Project Settings > Domains and mark one primary; Vercel issues the redirect (308) automatically. Ensure Astro `site` uses the canonical form.
+
+**Fix (any stack).**
+
+Choose one host (www or no www). In your host or DNS settings, redirect the other one to it with a 301 or 308.
 
 **Cloudflare / Vercel.** Cloudflare Pages: use dashboard Redirect Rules (not _redirects) for host-based www<->apex. Vercel: handled in Settings > Domains primary-domain selection.
 
@@ -2825,7 +2953,7 @@ Use correct locale codes in astro.config.mjs i18n.locales and as the @astrojs/si
 
 ### 🟠 i18n prefixDefaultLocale and root-URL behavior are configured correctly
 
-`urls-i18n-routing-and-root` · **High** · stage: `pre-launch` · 🤖 automatable · check: `redirect`
+`urls-i18n-routing-and-root` · **High** · stage: `pre-launch` · 🤖 automatable · check: `redirect` · 🅰️ Astro-only
 
 **What.** i18n.routing.prefixDefaultLocale matches the intended URL structure, and the root URL `/` either serves the default-locale homepage (200) or 301/302-redirects to a working default-locale URL.
 
@@ -2949,7 +3077,7 @@ Cloudflare _redirects: append explicit `301`. Vercel vercel.json: `"permanent": 
 
 ### 🟠 @astrojs/sitemap emits hreflang xhtml:link entries consistent with the HTML
 
-`urls-sitemap-hreflang-consistent` · **High** · stage: `build` · 🤖 automatable · check: `sitemap`
+`urls-sitemap-hreflang-consistent` · **High** · stage: `build` · 🤖 automatable · check: `sitemap` · 🅰️ Astro-only
 
 **What.** On multilingual sites the generated sitemap includes <xhtml:link rel="alternate" hreflang> entries grouping all language variants per page, and (if hreflang is also in HTML) the URLs and language codes in both implementations are identical.
 
@@ -3086,6 +3214,10 @@ Set lang on <html> in your base layout: <html lang="en">. For multilingual sites
 **Fix (Astro).**
 
 Astro's <Image /> and <Picture /> from astro:assets require alt at build time (ImageMissingAlt error if omitted). Content: <Image src={hero} alt="Aerial view of downtown Reykjavik at dusk" />. Decorative: <Image src={divider} alt="" />. Raw <img> in .astro/.mdx is NOT enforced, so add alt manually. For CSS background-image, put aria-label on the wrapping element if it conveys meaning.
+
+**Fix (any stack).**
+
+Give every <img> an alt attribute: a short description for content images, and alt="" for decorative ones.
 
 **How to verify.** Parse rendered HTML; assert every <img> has an alt attribute present (document.querySelectorAll('img:not([alt])').length === 0). For non-decorative images, assert alt is non-empty and reasonable length. Run axe-core / Lighthouse image-alt (no violations); manually review that alt is meaningful, not the filename or keyword-stuffed.
 
@@ -3228,6 +3360,10 @@ Use <label for="email">Email address</label><input id="email" type="email" />. F
 **Fix (Astro).**
 
 Put the H1 in the page-level template, not the layout: <h1>{title}</h1>. Map content-collection `title` to the H1. In MDX/Markdown, do not also emit an H1 in the prose body (avoid leading #). Use CSS classes for visual size; use heading tags only for semantic rank.
+
+**Fix (any stack).**
+
+Use exactly one <h1> per page for the main heading, then <h2> and <h3> in order.
 
 **How to verify.** Parse HTML; assert exactly one <h1>; extract all headings in DOM order and assert no rank jump greater than 1. Optionally diff H1 text vs <title>. axe-core heading-order automates the sequence check.
 
@@ -3487,7 +3623,7 @@ Getting the deploy right: the correct adapter, HTTPS/SSL, a single canonical hos
 
 ### 🔴 Install the correct Astro adapter (or none) for the deployment target
 
-`platform-adapter-correct-selection` · **Critical** · stage: `build` · 🤖 automatable · check: `manual`
+`platform-adapter-correct-selection` · **Critical** · stage: `build` · 🤖 automatable · check: `manual` · 🅰️ Astro-only
 
 **What.** Use @astrojs/cloudflare for Cloudflare Pages/Workers SSR and @astrojs/vercel for Vercel SSR. A fully static site (output:'static') needs no adapter on either platform; adding one unnecessarily wraps every page in a Worker/serverless function, adding latency and cost.
 
@@ -3575,7 +3711,7 @@ Set site:'https://...' in astro.config.mjs. Cloudflare: enable SSL/TLS > Edge Ce
 
 ### 🟠 Cloudflare SSR: set security/cache headers in middleware, not only _headers
 
-`platform-cloudflare-headers-in-middleware-for-ssr` · **High** · stage: `build` · 🤖 automatable · check: `http_header`
+`platform-cloudflare-headers-in-middleware-for-ssr` · **High** · stage: `build` · 🤖 automatable · check: `http_header` · 🅰️ Astro-only
 
 **What.** On Cloudflare Pages with @astrojs/cloudflare SSR, the _headers file does NOT apply to responses generated by Pages Functions (the Worker). Security and cache headers for dynamic/SSR routes must be set programmatically in Astro middleware (src/middleware.ts). In hybrid setups, _headers covers prerendered static pages while middleware covers SSR pages.
 
@@ -3597,7 +3733,7 @@ Create src/middleware.ts with `export const onRequest = defineMiddleware(async (
 
 ### 🟠 Cloudflare SSR: serve 404 via the Worker, not a prerendered 404 page
 
-`platform-cloudflare-ssr-404-not-prerendered` · **High** · stage: `build` · 🤖 automatable · check: `http_status`
+`platform-cloudflare-ssr-404-not-prerendered` · **High** · stage: `build` · 🤖 automatable · check: `http_status` · 🅰️ Astro-only
 
 **What.** On Cloudflare Pages SSR (output:'server' + @astrojs/cloudflare), the 404.astro page must NOT be prerendered (no `export const prerender = true`); the Worker should produce the 404 with status set explicitly. A prerendered 404 in SSR mode triggers Cloudflare error 1042/522 instead of the custom page (GitHub astro#13932).
 
@@ -3628,6 +3764,10 @@ Create src/pages/404.astro without prerender, set `Astro.response.status = 404` 
 **Fix (Astro).**
 
 Cloudflare SSR: in src/middleware.ts redirect when hostname.endsWith('.pages.dev') to the canonical domain (301). Cloudflare static (no adapter): use a Cloudflare WAF/Redirect Rule targeting the *.pages.dev hostname — _headers/_redirects cannot match on hostname. Vercel: automatic, no action needed.
+
+**Fix (any stack).**
+
+Send `X-Robots-Tag: noindex` on preview and default platform domains (*.vercel.app, *.pages.dev, *.netlify.app), or redirect them to the production domain.
 
 **Cloudflare / Vercel.** Cloudflare-specific manual gap; static sites need the WAF rule since there is no server layer. Vercel handles it automatically.
 
@@ -3663,7 +3803,7 @@ Always pass an object: `<script type="application/ld+json" set:html={JSON.string
 
 ### 🟠 Remove output:'hybrid' (removed in Astro v5) and use per-page prerender opt-in
 
-`platform-output-hybrid-removed` · **High** · stage: `build` · 🤖 automatable · check: `body_regex`
+`platform-output-hybrid-removed` · **High** · stage: `build` · 🤖 automatable · check: `body_regex` · 🅰️ Astro-only
 
 **What.** Astro v5 removed output:'hybrid' entirely (breaking change). output:'static' now prerenders all pages by default with per-page on-demand SSR via `export const prerender = false`; output:'server' SSRs all pages with `export const prerender = true` to opt pages into static.
 
@@ -3707,7 +3847,7 @@ Rely on platform defaults for *.vercel.app and *.pages.dev preview hashes. For c
 
 ### 🟠 Allowlist remote image domains and configure the right SSR image service
 
-`platform-remote-image-allowlist-and-service` · **High** · stage: `build` · 🤖 automatable · check: `http_status`
+`platform-remote-image-allowlist-and-service` · **High** · stage: `build` · 🤖 automatable · check: `http_status` · 🅰️ Astro-only
 
 **What.** Remote images used by astro:assets <Image/>/getImage() must have their hostname in image.domains[] or image.remotePatterns[]. For Cloudflare SSR, configure the @astrojs/cloudflare imageService option (Sharp does not run in workerd); the current default is 'cloudflare-binding'.
 
@@ -3738,6 +3878,10 @@ astro.config.mjs: `image: { domains: ['cdn.example.com'], remotePatterns: [{ pro
 **Fix (Astro).**
 
 Cloudflare static: add a /* block in public/_headers with all five headers. Cloudflare SSR: set them in Astro middleware (_headers does not cover Worker responses). Vercel: add them under vercel.json `headers` for source '/(.*)'. Use the parenthesis Permissions-Policy syntax (not deprecated Feature-Policy); frame-ancestors must be an HTTP header (meta CSP does not support it).
+
+**Fix (any stack).**
+
+Set these response headers at your host or CDN: Strict-Transport-Security, X-Content-Type-Options: nosniff, Referrer-Policy, Permissions-Policy, and frame protection (X-Frame-Options or CSP frame-ancestors).
 
 **Cloudflare / Vercel.** Cloudflare also has an HSTS toggle in SSL/TLS > Edge Certificates — use either the toggle OR _headers, not both (they can conflict). On Cloudflare SSR, set all of these in middleware.
 
@@ -3782,6 +3926,10 @@ Clean URLs: trailingSlash:'never' + build.format:'file'. Trailing slash: trailin
 **Fix (Astro).**
 
 Vercel: add BOTH www and apex in Project Settings > Domains and set the non-canonical one to redirect to the primary. Cloudflare Pages: domain-level (www↔apex) redirects are NOT supported in _redirects — use Cloudflare Bulk Redirects / Redirect Rules in the dashboard.
+
+**Fix (any stack).**
+
+Choose one host (www or no www). In your host or DNS settings, redirect the other one to it with a 301 or 308.
 
 **Cloudflare / Vercel.** Cloudflare: use Bulk Redirects (Rules > Redirect Rules), not _redirects. Vercel: both variants must be added to the project with an explicit redirect direction.
 
@@ -3861,7 +4009,7 @@ Enable `export default defineConfig({ security: { csp: true } })` (adds a `<meta
 
 ### 🟡 Vercel: avoid duplicate/conflicting headers between vercel.json and adapter output
 
-`platform-vercel-headers-no-conflict` · **Medium** · stage: `build` · 🤖 automatable · check: `http_header`
+`platform-vercel-headers-no-conflict` · **Medium** · stage: `build` · 🤖 automatable · check: `http_header` · 🅰️ Astro-only
 
 **What.** @astrojs/vercel can write headers/routes to .vercel/output/config.json during build (e.g., via the staticHeaders option). A hand-maintained root vercel.json with overlapping patterns can produce duplicate or comma-joined conflicting headers (e.g., two Cache-Control or two CSP values).
 
@@ -4138,6 +4286,10 @@ Audit before deploy: grep -r 'noindex' src/layouts/ and check public/robots.txt.
 **Fix (Astro).**
 
 Ensure Layout.astro (or a Head component) always outputs the complete meta set from frontmatter/props on every route. Do not put transition:persist on meta tags.
+
+**Fix (any stack).**
+
+Every page must send its own title, description and canonical in its HTML. Do not rely on tags that were set by the previous page during client-side navigation.
 
 **Cloudflare / Vercel.** Rendering concern; identical on Cloudflare Pages and Vercel.
 

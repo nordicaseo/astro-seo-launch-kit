@@ -1,67 +1,63 @@
-// Builds the "audit context": fetches the homepage, robots.txt, sitemap, a
-// sample of internal pages, and runs the redirect/asset probes the checks need.
-import { get, follow, abs, normalizeTarget, toggleWww } from './util.mjs';
-import { parseHtml, internalLinks } from './dom.mjs';
+// Builds the "audit context": fetches the homepage, robots.txt, the sitemap(s),
+// a sample of internal pages, every sitemap URL (up to a cap), and runs the
+// redirect / asset / bot / render probes the checks need.
+import {
+  get, follow, abs, normalizeTarget, toggleWww, looksLikeHtml, mapLimit, sameUrl,
+  setUserAgent, getUserAgent, HASHED_ASSET,
+} from './util.mjs';
+import { parseHtml, internalLinks, robotsDirectives, canonical } from './dom.mjs';
+import { parseRobots, canFetch } from './robots.mjs';
+import { PROBE_BOTS, BROWSER_UA } from './bots.mjs';
+import { findBrowser, renderUrl } from './render.mjs';
+import { detectFramework } from './framework.mjs';
+
+const MAX_CHILD_SITEMAPS = 25;
+const MAX_SITEMAP_URLS = 50000;
 
 const locRe = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
+const unXml = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 function extractLocs(xml) {
   const out = [];
   let m;
-  while ((m = locRe.exec(xml))) out.push(m[1].trim());
+  locRe.lastIndex = 0;
+  while ((m = locRe.exec(xml))) out.push(unXml(m[1].trim()));
   return out;
 }
-
-function parseRobots(body) {
-  const lines = (body || '').split(/\r?\n/);
-  const sitemaps = [];
-  const groups = []; // {agents:[], disallow:[], allow:[]}
-  let cur = null;
-  for (let raw of lines) {
-    const line = raw.replace(/#.*$/, '').trim();
-    if (!line) continue;
-    const [field, ...rest] = line.split(':');
-    const key = field.trim().toLowerCase();
-    const val = rest.join(':').trim();
-    if (key === 'sitemap') sitemaps.push(val);
-    else if (key === 'user-agent') {
-      if (!cur || cur.hasRules) { cur = { agents: [], disallow: [], allow: [], hasRules: false }; groups.push(cur); }
-      cur.agents.push(val.toLowerCase());
-    } else if (key === 'disallow' && cur) { cur.disallow.push(val); cur.hasRules = true; }
-    else if (key === 'allow' && cur) { cur.allow.push(val); cur.hasRules = true; }
-  }
-  const star = groups.find((g) => g.agents.includes('*')) || groups[0] || { disallow: [], allow: [] };
-  return { sitemaps, groups, star };
-}
+const isSitemapXml = (res) => res.ok && /<(urlset|sitemapindex)[\s>]/i.test(res.body);
 
 async function loadSitemap(origin, robots) {
-  const candidates = [
-    ...(robots?.sitemaps || []),
+  const candidates = [...new Set([
+    ...(robots?.sitemaps || []).filter((s) => /^https?:\/\//i.test(s)),
     `${origin}/sitemap-index.xml`,
     `${origin}/sitemap.xml`,
     `${origin}/sitemap_index.xml`,
     `${origin}/sitemap-0.xml`,
-  ];
+  ])];
   for (const url of candidates) {
     const res = await get(url);
-    if (res.ok && /<(urlset|sitemapindex)/i.test(res.body)) {
-      const isIndex = /<sitemapindex/i.test(res.body);
-      let urls = extractLocs(res.body);
-      let childCount = urls.length;
-      if (isIndex && urls.length) {
-        const child = await get(urls[0]);
-        const childUrls = child.ok ? extractLocs(child.body) : [];
-        return {
-          ok: true, url, status: res.status, contentType: res.headers['content-type'] || '',
-          isIndex: true, childSitemaps: urls, urls: childUrls, childCount: childUrls.length, body: res.body,
-        };
-      }
-      return {
-        ok: true, url, status: res.status, contentType: res.headers['content-type'] || '',
-        isIndex: false, childSitemaps: [], urls, childCount, body: res.body,
-      };
+    if (!isSitemapXml(res)) continue;
+    const isIndex = /<sitemapindex[\s>]/i.test(res.body);
+    const locs = extractLocs(res.body);
+    const base = { ok: true, url, status: res.status, contentType: res.headers['content-type'] || '', body: res.body };
+    if (!isIndex) {
+      const urls = [...new Set(locs)].slice(0, MAX_SITEMAP_URLS);
+      return { ...base, isIndex: false, childSitemaps: [], childErrors: [], urls, childCount: urls.length };
     }
+    // A sitemap index: read every child sitemap (up to a cap), not only the first.
+    const children = locs.slice(0, MAX_CHILD_SITEMAPS);
+    const childErrors = [];
+    const lists = await mapLimit(children, 4, async (child) => {
+      const r = await get(child);
+      if (!isSitemapXml(r)) { childErrors.push(`${child} -> ${r.status || r.error}`); return []; }
+      return extractLocs(r.body);
+    });
+    const urls = [...new Set(lists.flat())].slice(0, MAX_SITEMAP_URLS);
+    return {
+      ...base, isIndex: true, childSitemaps: locs, childErrors, urls, childCount: urls.length,
+      childrenSkipped: Math.max(0, locs.length - children.length),
+    };
   }
-  return { ok: false, url: candidates[candidates.length - 1], status: 0, urls: [], isIndex: false, childSitemaps: [], childCount: 0, body: '' };
+  return { ok: false, url: candidates[candidates.length - 1], status: 0, urls: [], isIndex: false, childSitemaps: [], childErrors: [], childCount: 0, body: '' };
 }
 
 function makePage(res) {
@@ -80,61 +76,204 @@ function makePage(res) {
   };
 }
 
+/** Pick sample URLs spread over the site's sections, never the homepage. */
+function pickSample(urls, homepageUrl, n) {
+  const buckets = new Map();
+  const seen = new Set();
+  for (const x of urls) {
+    if (!/^https?:\/\//i.test(x) || sameUrl(x, homepageUrl)) continue;
+    let key;
+    try { const u = new URL(x); key = u.pathname.split('/').filter(Boolean)[0] || '/'; if (seen.has(u.href)) continue; seen.add(u.href); } catch { continue; }
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(x);
+  }
+  const out = [];
+  const lists = [...buckets.values()];
+  for (let i = 0; out.length < n && lists.some((l) => l.length > i); i++) {
+    for (const l of lists) { if (l[i] && out.length < n) out.push(l[i]); }
+  }
+  return out;
+}
+
+function sameOriginLinks(root, baseUrl, origin, limit) {
+  const out = [];
+  const seen = new Set();
+  for (const href of internalLinks(root, origin)) {
+    try {
+      const au = new URL(abs(href, baseUrl));
+      au.hash = '';
+      if (au.origin !== origin || sameUrl(au.href, baseUrl) || seen.has(au.href)) continue;
+      seen.add(au.href);
+      out.push(au.href);
+    } catch { /* not a URL */ }
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** Evenly spaced pick of at most `max` items. */
+function spread(list, max) {
+  if (list.length <= max) return list;
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(list[Math.floor((i * list.length) / max)]);
+  return out;
+}
+
+/**
+ * Fetch the sitemap's URLs and record, for each one, the facts that decide if a
+ * search engine can index it: status, redirect, noindex, canonical, host and
+ * robots.txt access for Googlebot.
+ */
+async function crawlSitemapUrls(sitemap, { maxUrls, host, robots }) {
+  if (!sitemap.ok || !sitemap.urls.length || maxUrls <= 0) return { tested: false, entries: [], checked: 0, total: sitemap.urls.length };
+  const list = spread(sitemap.urls.filter((u) => /^https?:\/\//i.test(u)), maxUrls);
+  const entries = await mapLimit(list, 6, async (url) => {
+    const e = { url, status: 0, location: null, noindex: false, canonical: null, canonicalElsewhere: false, hostMismatch: false, blockedForGoogle: false };
+    let u;
+    try { u = new URL(url); } catch { return e; }
+    e.hostMismatch = u.hostname !== host;
+    if (e.hostMismatch) return e; // do not send requests to another site
+    e.blockedForGoogle = robots.ok ? !canFetch(robots, 'googlebot', u.pathname + u.search).allowed : false;
+    const r = await get(url, { redirect: 'manual' });
+    e.status = r.status;
+    e.error = r.error || null;
+    e.location = r.location ? abs(r.location, url) : null;
+    if (r.ok && looksLikeHtml(r)) {
+      const root = parseHtml(r.body);
+      e.noindex = /\b(noindex|none)\b/.test(robotsDirectives(root, r.headers));
+      const c = canonical(root);
+      e.canonical = c ? abs(c, url) : null;
+      e.canonicalElsewhere = !!e.canonical && !sameUrl(e.canonical, url);
+    } else if (r.ok) {
+      e.noindex = /\b(noindex|none)\b/i.test(r.headers['x-robots-tag'] || '');
+    }
+    return e;
+  });
+  return { tested: true, entries, checked: list.length, total: sitemap.urls.length, sampled: list.length < sitemap.urls.length };
+}
+
+const CHALLENGE_WORDS = /just a moment|attention required|verify you are human|are you a robot|captcha|access denied|request blocked|bot detected|security checkpoint/i;
+function isChallenge(r, browserLen = 0) {
+  if (/challenge|block/i.test(r.headers?.['cf-mitigated'] || '')) return true;
+  const head = (r.body || '').slice(0, 6000);
+  if ([401, 403, 406, 429, 503].includes(r.status) && CHALLENGE_WORDS.test(head)) return true;
+  // A 200 that is a short challenge page in place of the real page.
+  return r.ok && browserLen > 2000 && r.body.length < browserLen * 0.3 && CHALLENGE_WORDS.test(head);
+}
+
+/**
+ * Ask for the homepage as a browser and as each crawler. A firewall or host
+ * that answers a crawler's name with 403 / 429 / a challenge page is invisible
+ * in robots.txt, so this is the only way to see it from outside.
+ */
+async function probeBots(url) {
+  const b = await get(url, { headers: { 'user-agent': BROWSER_UA } });
+  const browser = { status: b.status, ok: b.ok, len: b.body.length, challenge: isChallenge(b) };
+  const results = await mapLimit(PROBE_BOTS, 3, async (bot) => {
+    const r = await get(url, { headers: { 'user-agent': bot.ua } });
+    return { token: bot.token, label: bot.label, kind: bot.kind, status: r.status, ok: r.ok, error: r.error, challenge: isChallenge(r, browser.len) };
+  });
+  return { tested: true, browser, results };
+}
+
 export async function buildContext(target, opts = {}) {
   const maxPages = opts.maxPages ?? 6;
+  const maxUrls = opts.maxUrls ?? 200;
   const u = normalizeTarget(target);
-  const origin = u.origin;
-  const host = u.hostname;
+  let origin = u.origin;
+  let host = u.hostname;
+  let protocol = u.protocol;
+  setUserAgent(null);
 
   // Homepage (with redirect chain captured).
-  const homeFollow = await follow(u.href);
-  const homeRes = await get(homeFollow.final.url || u.href);
+  let homeFollow = await follow(u.href);
+  let homeRes = await get(homeFollow.final.url || u.href);
+  let uaFallback = null;
+  if (!homeRes.ok && [401, 403, 406, 429, 503].includes(homeRes.status)) {
+    // The site refuses the kit's own user agent. If it serves a browser, audit
+    // as a browser so the rest of the report is about the site, not the block.
+    const asBrowser = await get(homeFollow.final.url || u.href, { headers: { 'user-agent': BROWSER_UA } });
+    if (asBrowser.ok) {
+      uaFallback = { blockedStatus: homeRes.status };
+      setUserAgent(BROWSER_UA);
+      homeFollow = await follow(u.href);
+      homeRes = await get(homeFollow.final.url || u.href);
+    }
+  }
+  // No homepage, no audit. A report full of "missing" findings for a site that
+  // did not answer would be wrong.
+  if (!homeRes.ok) {
+    throw new Error(homeRes.status === 0
+      ? `Could not reach ${u.href} (${homeRes.error || 'network error'}). Check the address and that the site is online.`
+      : `${u.href} answered HTTP ${homeRes.status}, also to a browser user agent, so there is no page to audit.`);
+  }
   const homepage = makePage({ ...homeRes, requestedUrl: u.href });
   homepage.redirectChain = homeFollow.chain;
   homepage.redirectLoop = homeFollow.loop;
 
-  // robots.txt
+  // Audit the host the site really lives on. "example.com" that redirects to
+  // "www.example.com" is audited as www, so canonical and sitemap hosts are
+  // compared with the right name.
+  if (homepage.ok) {
+    try { const fu = new URL(homepage.url); origin = fu.origin; host = fu.hostname; protocol = fu.protocol; } catch { /* keep the input host */ }
+  }
+
+  // robots.txt. A catch-all route answers /robots.txt with the app's HTML and a
+  // 200. That is not a robots file, so it counts as missing.
   const robotsRes = await get(`${origin}/robots.txt`);
+  const robotsIsHtml = robotsRes.ok && looksLikeHtml(robotsRes);
+  const robotsOk = robotsRes.ok && !robotsIsHtml;
   const robots = {
-    ok: robotsRes.ok,
+    ok: robotsOk,
+    isHtml: robotsIsHtml,
     status: robotsRes.status,
     contentType: robotsRes.headers['content-type'] || '',
     body: robotsRes.body,
-    ...parseRobots(robotsRes.ok ? robotsRes.body : ''),
+    ...parseRobots(robotsOk ? robotsRes.body : ''),
   };
 
-  // sitemap
+  // sitemap (all child sitemaps)
   const sitemap = await loadSitemap(origin, robots);
 
-  // Sample of internal pages: prefer sitemap URLs, else homepage links.
-  let sampleUrls = [];
-  if (sitemap.urls.length) {
-    sampleUrls = sitemap.urls.filter((x) => x.startsWith('http')).slice(0, maxPages - 1);
-  } else {
-    const seen = new Set();
-    for (const href of internalLinks(homepage.root, origin)) {
-      const a = abs(href, homepage.url);
-      try {
-        const au = new URL(a);
-        if (au.origin === origin && au.href !== homepage.url && !au.hash && !seen.has(au.href)) {
-          seen.add(au.href);
-          sampleUrls.push(au.href);
-        }
-      } catch {}
-      if (sampleUrls.length >= maxPages - 1) break;
-    }
-  }
+  // Rendering with JavaScript (optional; needs a Chrome-family browser).
+  const render = { requested: !!opts.render, available: false, pages: 0 };
+  if (opts.render) render.available = !!(await findBrowser());
+  const renderPage = async (page) => {
+    if (!render.available || !page.ok || !looksLikeHtml({ headers: page.headers, body: page.html })) return;
+    const html = await renderUrl(page.url);
+    if (!html) return;
+    page.rendered = { html, root: parseHtml(html) };
+    render.pages++;
+  };
+  await renderPage(homepage);
+
+  // Sample of internal pages: spread over the sitemap, else homepage links,
+  // else the links that only exist after JavaScript ran.
+  let sampleUrls = pickSample(sitemap.urls.filter((x) => { try { return new URL(x).hostname === host; } catch { return false; } }), homepage.url, maxPages - 1);
+  let sampleSource = 'sitemap';
+  if (!sampleUrls.length) { sampleUrls = sameOriginLinks(homepage.root, homepage.url, origin, maxPages - 1); sampleSource = 'homepage links'; }
+  if (!sampleUrls.length && homepage.rendered) { sampleUrls = sameOriginLinks(homepage.rendered.root, homepage.url, origin, maxPages - 1); sampleSource = 'links found after JavaScript ran'; }
+
   const pages = [homepage];
   for (const su of sampleUrls) {
     const r = await get(su);
-    pages.push(makePage({ ...r, requestedUrl: su }));
+    const page = makePage({ ...r, requestedUrl: su });
+    if (pages.some((p) => sameUrl(p.url, page.url))) continue; // a redirect landed on a page we already have
+    pages.push(page);
+    await renderPage(page);
   }
+
+  // Every sitemap URL (up to the cap): status, noindex, canonical, host, robots.
+  const sitemapCrawl = await crawlSitemapUrls(sitemap, { maxUrls, host, robots });
+
+  // Firewall / host blocks by crawler name.
+  const botAccess = opts.probeBots === false ? { tested: false, results: [] } : await probeBots(homepage.url);
 
   // Redirect probes
   const redirects = {};
   // http -> https
-  if (u.protocol === 'https:') {
-    const httpProbe = await follow(`http://${host}${u.pathname}`);
+  if (protocol === 'https:') {
+    const httpProbe = await follow(`http://${host}/`);
     const last = httpProbe.chain[0];
     redirects.httpToHttps = {
       tested: true,
@@ -148,7 +287,7 @@ export async function buildContext(target, opts = {}) {
   }
   // www <-> apex
   const altHost = toggleWww(host);
-  const altProbe = await follow(`${u.protocol}//${altHost}/`);
+  const altProbe = await follow(`${protocol}//${altHost}/`);
   const altFirst = altProbe.chain[0];
   redirects.wwwVariant = {
     tested: true,
@@ -179,33 +318,53 @@ export async function buildContext(target, opts = {}) {
   }
 
   // 404 probe
-  const notFound = await get(`${origin}/__astro-seo-kit-404-probe-${Math.floor(homepage.timeMs)}xyz`);
-  const status404 = { status: notFound.status, isSoft: notFound.status === 200 };
+  // 404 probe: ask for a URL that cannot exist. A 200, or a redirect that ends
+  // on a 200 page (a login page, the homepage), is a soft 404.
+  const probe404 = await follow(`${origin}/__seo-launch-kit-404-probe-${Math.floor(homepage.timeMs)}xyz`);
+  const status404 = {
+    status: probe404.final.status,
+    isSoft: probe404.final.status === 200,
+    redirectedTo: probe404.chain.length ? probe404.chain[probe404.chain.length - 1].location : null,
+    firstStatus: probe404.chain[0]?.status ?? probe404.final.status,
+  };
 
   // Hashed-asset cache probe + compression
   let assetCache = { tested: false };
   const assetEl = homepage.root.querySelectorAll('link[href], script[src]')
     .map((e) => e.getAttribute('href') || e.getAttribute('src'))
-    .find((s) => s && /\/_astro\//.test(s));
+    .find((s) => s && HASHED_ASSET.test(s));
   if (assetEl) {
     const assetUrl = abs(assetEl, homepage.url);
     const a = await get(assetUrl);
-    assetCache = {
-      tested: true, url: assetUrl, status: a.status,
-      cacheControl: a.headers['cache-control'] || '',
-      immutable: /immutable/.test(a.headers['cache-control'] || '') || /max-age=(\d{6,})/.test(a.headers['cache-control'] || ''),
-    };
+    if (a.ok && !looksLikeHtml(a)) {
+      assetCache = {
+        tested: true, url: assetUrl, status: a.status,
+        cacheControl: a.headers['cache-control'] || '',
+        immutable: /immutable/.test(a.headers['cache-control'] || '') || /max-age=(\d{6,})/.test(a.headers['cache-control'] || ''),
+      };
+    }
   }
+
+  // The checks send a few more requests, so the user agent stays set here.
+  // runAudit resets it when the audit ends.
+  const userAgent = getUserAgent();
 
   return {
     input: target,
     origin,
     host,
-    protocol: u.protocol,
+    protocol,
     homepage,
     pages,
+    sampleSource,
     robots,
     sitemap,
+    sitemapCrawl,
+    botAccess,
+    render,
+    framework: detectFramework(homepage),
+    userAgent,
+    uaFallback,
     redirects,
     status404,
     assetCache,

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Astro SEO Launch Kit — CLI auditor.
-// Usage: astro-seo-audit <url> [--json[=file]] [--html[=file]] [--out=dir]
-//                        [--max=N] [--psi-key=KEY] [--fail-on=critical|high|warn|none]
+// SEO Launch Kit — CLI auditor.
+// Usage: seo-launch-audit <url> [--json[=file]] [--html[=file]] [--out=dir]
+//                        [--max=N] [--max-urls=N] [--no-render] [--no-bot-test]
+//                        [--psi-key=KEY] [--fail-on=critical|high|warn|none]
 //                        [--only=section] [--quiet]
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -16,7 +17,7 @@ import { appendEvent, resetSession, sessionPath } from './lib/session.mjs';
 // accepts --key=value. This keeps `--json` boolean while `--type fixed` works.
 const VALUE_FLAGS = new Set([
   'type', 'title', 'detail', 'rule', 'severity', 'message', 'diff', 'target', 'score',
-  'files', 'out', 'max', 'psi-key', 'fail-on', 'only', 'port',
+  'files', 'out', 'max', 'max-urls', 'psi-key', 'fail-on', 'only', 'port',
 ]);
 
 function parseArgs(argv) {
@@ -62,17 +63,24 @@ async function main() {
 
   if (args.help || args.h || !args._.length) {
     console.log(`
-${pc.bold('Astro SEO Launch Kit')} — automated pre-flight SEO audit
+${pc.bold('SEO Launch Kit')} — automated pre-flight SEO audit
 
-  ${pc.cyan('astro-seo-audit')} <url> [options]      audit a live site
-  ${pc.cyan('astro-seo-audit')} serve [--port=N]     start the live fix dashboard
-  ${pc.cyan('astro-seo-audit')} report --type ...    log a session event (for the dashboard)
+  ${pc.cyan('seo-launch-audit')} <url> [options]      audit a live site
+  ${pc.cyan('seo-launch-audit')} serve [--port=N]     start the live fix dashboard
+  ${pc.cyan('seo-launch-audit')} report --type ...    log a session event (for the dashboard)
 
 Audit options:
   --json[=file]      Write a JSON report (default: reports/<host>-seo.json)
   --html[=file]      Write a self-contained HTML report
   --out=dir          Output directory for reports (default: ./reports)
-  --max=N            Max pages to sample (default: 6)
+  --max=N            Pages to audit in depth (default: 6)
+  --max-urls=N       Sitemap URLs to check for status, noindex and canonical
+                       (default: 200; 0 turns the sitemap crawl off)
+  --no-render        Do not open pages in a browser. By default the audit uses
+                       Chrome, Chromium, Edge or Brave (if one is installed) to
+                       compare each page's HTML with the page after JavaScript.
+                       Set CHROME_PATH to choose the browser.
+  --no-bot-test      Do not request the homepage as Googlebot, GPTBot, ClaudeBot…
   --psi-key=KEY      Google PageSpeed Insights key (or set PAGESPEED_API_KEY) for CWV
   --fail-on=LEVEL    Exit non-zero if a check at/above LEVEL fails:
                        critical (default) | high | warn | none
@@ -91,10 +99,10 @@ report options:
   --reset            clear the session before logging (use once at the start)
 
 Examples:
-  astro-seo-audit https://example.com --html --json
-  astro-seo-audit serve            # open http://localhost:4330 to watch a fix session
-  astro-seo-audit report --reset --type start --title "Fixing example.com"
-  astro-seo-audit report --type fixed --rule crawl-sitemap-present --title "Sitemap added"
+  seo-launch-audit https://example.com --html --json
+  seo-launch-audit serve            # open http://localhost:4330 to watch a fix session
+  seo-launch-audit report --reset --type start --title "Fixing example.com"
+  seo-launch-audit report --type fixed --rule crawlability-sitemap-present-and-served --title "Sitemap added"
 `);
     process.exit(args._.length ? 0 : 1);
   }
@@ -105,7 +113,13 @@ Examples:
 
   let report;
   try {
-    report = await runAudit(target, { maxPages: args.max ? Number(args.max) : undefined, pageSpeedApiKey: psiKey });
+    report = await runAudit(target, {
+      maxPages: args.max ? Number(args.max) : undefined,
+      maxUrls: args['max-urls'] !== undefined ? Number(args['max-urls']) : undefined,
+      render: !args['no-render'],
+      probeBots: !args['no-bot-test'],
+      pageSpeedApiKey: psiKey,
+    });
   } catch (e) {
     console.error(pc.red(`Audit failed: ${e.message}`));
     process.exit(2);
@@ -126,6 +140,26 @@ Examples:
         if ((r.status === 'fail' || r.status === 'warn') && r.detail) console.log(pc.dim(`      ${r.detail}`));
       }
     }
+  }
+
+  // ---- what the audit covered
+  const m = report.meta;
+  console.log('\n' + pc.bold('Coverage'));
+  console.log(pc.dim(`  Stack: ${m.framework.name}${m.framework.id === 'astro' ? '' : ' (Astro-only rules are skipped)'}`));
+  console.log(pc.dim(`  Pages audited in depth: ${report.pagesAudited.length} (from ${m.sampleSource})`));
+  console.log(pc.dim(`  Sitemap URLs checked: ${m.sitemapUrlsChecked} of ${m.sitemapUrls}`));
+  console.log(pc.dim(`  JavaScript rendering: ${m.render.pages ? `${m.render.pages} page(s) compared in a browser` : !m.render.requested ? 'off (--no-render)' : m.render.available ? 'the browser returned no page' : 'off (no Chrome, Chromium, Edge or Brave found)'}`));
+  if (m.userAgentBlocked) console.log(pc.yellow(`  The site answered this tool's own user agent with HTTP ${m.userAgentBlocked}, so the audit ran as a browser.`));
+
+  // ---- the faults to fix first
+  if (report.topIssues.length && !args.quiet) {
+    console.log('\n' + pc.bold(pc.red(`Fix these first (${report.topIssues.length})`)));
+    report.topIssues.slice(0, 12).forEach((r, i) => {
+      const st = STATUS[r.status];
+      console.log(`  ${i + 1}. ${st.c(st.s)} ${sevColor(r.severity)(r.severity)}  ${r.title}`);
+      console.log(pc.dim(`      ${r.detail}`));
+    });
+    if (report.topIssues.length > 12) console.log(pc.dim(`  … and ${report.topIssues.length - 12} more in the report.`));
   }
 
   console.log('\n' + pc.bold('────────────────────────────────────────────────────────'));
