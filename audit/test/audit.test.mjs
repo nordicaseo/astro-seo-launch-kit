@@ -294,6 +294,35 @@ test('contact: a mailto link in the footer counts as a contact method', async ()
   assert.match(none.detail, /Contact/);
 });
 
+test('LCP preload: preloading many images is reported', async () => {
+  const many = Array.from({ length: 8 }, (_, i) => `<link rel="preload" as="image" href="/icon-${i}.svg">`).join('');
+  const r = await runCheck('performance-lcp-preload-link', [{ url: 'https://x.test/', html: `<html><head>${many}</head><body><img src="/icon-0.svg" alt=""></body></html>` }]);
+  assert.equal(r.status, 'warn');
+  assert.match(r.detail, /^8 images are preloaded/);
+});
+
+test('preconnect: canonical and author links are not third-party connections', async () => {
+  const r = await runCheck('performance-preconnect-third-party-origins', [{ url: 'https://www.x.test/', html: '<html><head><link rel="canonical" href="https://x.test/"><link rel="author" href="https://x.test/"><link rel="preload" as="image" href="https://cdn.other.test/a.svg"></head><body></body></html>' }]);
+  assert.equal(r.status, 'warn');
+  assert.match(r.detail, /cdn\.other\.test/);
+  assert.doesNotMatch(r.detail, /https:\/\/x\.test/);
+});
+
+test('site entity: a personal site with Person schema is not told to add an Organization', async () => {
+  const person = ld({ '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', url: 'https://x.test/' }, { '@type': 'Person', name: 'A', sameAs: ['https://x.com/a'] }] });
+  const r = await runCheck('structured-data-organization-homepage', [{ url: 'https://x.test/', html: `<html><head>${person}</head><body></body></html>` }]);
+  assert.equal(r.status, 'pass', r.detail);
+  const none = await runCheck('structured-data-organization-homepage', [{ url: 'https://x.test/', html: '<html><body></body></html>' }]);
+  assert.equal(none.status, 'warn');
+});
+
+test('CSP: the warning names Astro only on an Astro site', async () => {
+  const { CHECKS } = await import('../lib/checks.mjs');
+  const ctx = (id) => ({ framework: { id }, homepage: { headers: {} } });
+  assert.doesNotMatch(CHECKS['platform-content-security-policy'](ctx('next')).detail, /Astro/);
+  assert.match(CHECKS['platform-content-security-policy'](ctx('astro')).detail, /Astro 5/);
+});
+
 // ------------------------------------------------------------------ the share card
 test('share card: shows the site, the score and the eight crawl checks', async () => {
   const { renderCard } = await import('../lib/card.mjs');

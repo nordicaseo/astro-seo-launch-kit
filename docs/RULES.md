@@ -1455,6 +1455,10 @@ Place public/manifest.webmanifest with the required fields and a maskable icon (
 
 Remove any `<meta name="keywords">` from Layout/Head components and audit third-party SEO integrations (some inject it by default).
 
+**Fix (any stack).**
+
+Remove `<meta name="keywords">` from your head template. Google and Bing ignore it, and it shows competitors your target words. Check SEO plugins and themes: some add it by default.
+
 **How to verify.** `grep -r 'name="keywords"' dist/` returns empty.
 
 **Common mistakes.** Legacy SEO component libraries that still inject keywords meta by default.
@@ -1612,6 +1616,10 @@ In src/layouts/BlogPost.astro using typed `CollectionEntry<'blog'>` props: `{ '@
 **Fix (Astro).**
 
 Generate breadcrumbs in the layout from `Astro.site` + `Astro.url.pathname` so URLs always match the canonical tag and respect trailingSlash. e.g. `[{pos:1,name:'Home',url:site},{pos:2,name:'Blog',url:`${site}blog/`},{pos:3,name:post.data.title}]` mapped to ListItem objects. Use data-vocabulary-free schema.org markup.
+
+**Fix (any stack).**
+
+On every inner page, add BreadcrumbList JSON-LD that follows the URL path: Home, then each section, then the page, with `position` 1, 2, 3 and each `item` the canonical URL of that level. Build it from the page path in one shared template, so the URLs always match your canonical tags and slash form.
 
 **Cloudflare / Vercel.** Align Cloudflare Pages / Vercel trailing-slash redirect rules with Astro `trailingSlash` to avoid redirect chains in breadcrumb URLs.
 
@@ -1924,6 +1932,10 @@ There is no single config change — field metrics are the combined outcome of a
 **Fix (Astro).**
 
 Local imports: Astro infers width/height automatically. Public-folder images: pass width/height explicitly. Remote images: pass width+height, or inferSize={true} (build-time request), or layout='constrained'|'full-width'|'fixed' (stable since v5.10) which auto-generates sizes/srcset. In CSS pair with img { height: auto; max-width: 100%; } — never width: auto, which overrides the aspect-ratio hint.
+
+**Fix (any stack).**
+
+Give every `<img>` its real `width` and `height` attributes (the file's pixel size), and in CSS use `img { max-width: 100%; height: auto; }`. The browser then reserves the right space before the image loads. Your framework's image component (next/image, for example) can set them for you. For icons, the displayed size is enough.
 
 **Cloudflare / Vercel.** No platform difference — this is a build-time HTML output check.
 
@@ -2267,6 +2279,10 @@ Use output: 'static' wherever there is no dynamic content so HTML is pre-rendere
 
 Astro <Image /> defaults to loading='lazy' + decoding='async' when priority is not set, and priority={true} switches the LCP image to eager + sync — so correct astro:assets usage needs no manual attributes. For raw <img> in Markdown/MDX/HTML, add loading='lazy' decoding='async' manually. Do not apply a global loading='eager' to below-fold images.
 
+**Fix (any stack).**
+
+Add `loading="lazy"` and `decoding="async"` to every image below the first screen, so the browser loads them only when the reader scrolls near. Keep the hero image eager (no `loading="lazy"`, with `fetchpriority="high"`). Framework image components (next/image, for example) are lazy by default.
+
 **Cloudflare / Vercel.** No platform difference (Cloudflare Rocket Loader does not affect image loading attributes).
 
 **How to verify.** Parse rendered HTML: document.querySelectorAll('img:not([fetchpriority="high"]):not([loading="lazy"])') should be empty (allowing deliberate above-fold eager cases); the fetchpriority='high' image should have decoding='sync'. Lighthouse 'Defer offscreen images' must pass.
@@ -2559,6 +2575,10 @@ Fast, accessible, indexable media via astro:assets: explicit dimensions, modern 
 
 Use <Image /> / <Picture /> from astro:assets — width/height are inferred automatically for local images imported from src/assets/. For remote images, pass explicit width and height props or enable inferSize (Astro 4.4+; requires domain authorization in image.remotePatterns/domains as of 5.17.3+). In Markdown body content, use MDX so you can use the <Image /> component instead of bare ![]() or <img>. Never set CSS width:100% without a matching height or aspect-ratio.
 
+**Fix (any stack).**
+
+Give every `<img>` its real `width` and `height` attributes, or an `aspect-ratio` in CSS, so the page does not jump when images load. Keep `height: auto` in CSS so the image still scales. Your framework's image component (next/image, for example) sets them for you.
+
 **Cloudflare / Vercel.** No platform difference.
 
 **How to verify.** HTML audit: parse every <img> and assert both width and height attributes are present and numeric (curl -sL <URL> | grep -oP '<img[^>]+>' | grep -v 'width=' should return zero rows). Confirm the Lighthouse 'Image elements do not have explicit width and height' audit passes and CLS < 0.1.
@@ -2606,6 +2626,10 @@ Give every <img> an alt attribute: a short description for content images, and a
 **Fix (Astro).**
 
 Astro's <Image>/<Picture> already apply loading='lazy' and decoding='async' by default — for blog card grids and offscreen content, keep the defaults (do not override to eager). Only the single LCP hero should be overridden to eager.
+
+**Fix (any stack).**
+
+Mark images below the first screen `loading="lazy"` (and `decoding="async"`); keep only the hero eager. In card grids and long lists, this saves most of the first load. Check that a framework setting or plugin does not force every image to load eagerly.
 
 **Cloudflare / Vercel.** No platform difference.
 
@@ -4129,6 +4153,10 @@ Test in the workerd runtime with `wrangler pages dev` and watch `wrangler tail`.
 
 Enable `export default defineConfig({ security: { csp: true } })` (adds a `<meta http-equiv=content-security-policy>` with hashes). Supplement with an HTTP CSP header for directives meta cannot set (frame-ancestors) via _headers (CF static) / vercel.json / middleware (CF SSR). Avoid global unsafe-inline. Astro CSP does not support ClientRouter, Shiki, or dev mode — test with `astro build && astro preview`.
 
+**Fix (any stack).**
+
+Send a Content-Security-Policy header from your host or server. Start with the part that cannot break scripts: `frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests`. Add `script-src` only after you list every script source (analytics and tag managers included), first as `Content-Security-Policy-Report-Only`.
+
 **Cloudflare / Vercel.** Astro CSP uses meta delivery so works on both CF and Vercel static. Cloudflare SSR: HTTP CSP must be set in middleware, not _headers.
 
 **How to verify.** `curl -sI https://www.example.com | grep -i content-security-policy` shows at least default-src and frame-ancestors; or in built HTML <head> assert a CSP meta with sha256-/sha384- hashes and no unsafe-inline. Confirm zero CSP violations in DevTools console; optionally run csp-evaluator.withgoogle.com.
@@ -4198,6 +4226,10 @@ Proving the site works and earning trust: analytics, Search Console/Bing verific
 **Fix (Astro).**
 
 Add the analytics snippet to a shared BaseLayout.astro <head>. For GA4/GTM inline scripts use is:inline; for external-src scripts (Plausible) do NOT use is:inline (it applies only to inline bodies). For ClientRouter, re-fire pageviews on the astro:page-load event (NOT astro:after-swap, which fires before the page is visible): document.addEventListener('astro:page-load', () => gtag('event','page_view',{page_path:location.pathname})). If GA4 sends its own pageview, set { send_page_view: false } to avoid double counting. Plausible and Cloudflare/Vercel beacons hook history.pushState automatically and need no extra wiring.
+
+**Fix (any stack).**
+
+Add your analytics snippet (GA4, or a privacy-friendly tool such as Plausible or Fathom) to the shared head of every page, and check it in the tool's real-time view. In a single-page app, send a page view on each client-side route change, not only on the first load. In the EU and EEA, ask for consent before analytics cookies are set.
 
 **Cloudflare / Vercel.** Cloudflare Web Analytics auto-inject fails silently with Cache-Control: no-transform — use the manual beacon snippet as fallback. Vercel Analytics is opt-in via @vercel/analytics: add the <Analytics /> component to the layout.
 
@@ -4788,6 +4820,10 @@ Pick a short, memorable, brandable domain. Keep URL slugs clean and descriptive 
 **Fix (Astro).**
 
 Remove any `<meta name="keywords">` from your Astro layout/head. Keep only meta tags that do something: `<title>`, `<meta name="description">`, robots, canonical, viewport, charset, and Open Graph/Twitter tags. Centralize head tags in a single `<BaseHead>` component so dead tags don't creep back in.
+
+**Fix (any stack).**
+
+Remove `<meta name="keywords">`. Keep only head tags that do something: `<title>`, the description, robots, canonical, viewport, charset, and Open Graph / Twitter tags. Build them in one shared head template so dead tags do not come back.
 
 **How to verify.** Parse the HTML `<head>` and assert `<meta name="keywords">` (and other deprecated SEO meta tags) are absent across pages.
 

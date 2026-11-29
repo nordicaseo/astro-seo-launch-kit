@@ -155,6 +155,10 @@ Examples:
   console.log(pc.dim(`  Pages audited in depth: ${report.pagesAudited.length} (from ${m.sampleSource})`));
   console.log(pc.dim(`  Sitemap URLs checked: ${m.sitemapUrlsChecked} of ${m.sitemapUrls}`));
   console.log(pc.dim(`  JavaScript rendering: ${m.render.pages ? `${m.render.pages} page(s) compared in a browser` : !m.render.requested ? 'off (--no-render)' : m.render.available ? 'the browser returned no page' : 'off (no Chrome, Chromium, Edge or Brave found)'}`));
+  if (m.canonicalSwitch) {
+    const h = (x) => { try { return new URL(x).hostname; } catch { return x; } };
+    console.log(pc.yellow(`  You gave ${h(m.canonicalSwitch.from)}. Its canonical tag names ${h(m.canonicalSwitch.to)} as the main address, so the audit ran there. ${h(m.canonicalSwitch.from)} still serves a copy (see the duplicate-versions check).`));
+  }
   if (m.userAgentBlocked) console.log(pc.yellow(`  The site answered this tool's own user agent with HTTP ${m.userAgentBlocked}, so the audit ran as a browser.`));
 
   // ---- the faults to fix first

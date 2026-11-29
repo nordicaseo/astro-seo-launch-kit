@@ -158,6 +158,7 @@ async function audit(target, opts) {
       sitemapUrlsChecked: ctx.sitemapCrawl.checked || 0,
       userAgent: ctx.userAgent,
       userAgentBlocked: ctx.uaFallback ? ctx.uaFallback.blockedStatus : null,
+      canonicalSwitch: ctx.canonicalSwitch || null,
       psi: ctx.psi ? ctx.psi.strategy : null,
       psiError: ctx.psiError || null,
     },

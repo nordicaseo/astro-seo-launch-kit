@@ -1265,7 +1265,8 @@
       "common_mistakes": "Legacy SEO component libraries that still inject keywords meta by default.",
       "sources": [
         "https://developers.google.com/search/blog/2009/09/google-does-not-use-keywords-meta-tag"
-      ]
+      ],
+      "fix_plain": "Remove `<meta name=\"keywords\">` from your head template. Google and Bing ignore it, and it shows competitors your target words. Check SEO plugins and themes: some add it by default."
     },
     {
       "id": "metadata-service-worker-offline",
@@ -1396,7 +1397,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/structured-data/breadcrumb",
         "https://developers.google.com/search/blog/2025/01/simplifying-breadcrumbs"
-      ]
+      ],
+      "fix_plain": "On every inner page, add BreadcrumbList JSON-LD that follows the URL path: Home, then each section, then the page, with `position` 1, 2, 3 and each `item` the canonical URL of that level. Build it from the page path in one shared template, so the URLs always match your canonical tags and slash form."
     },
     {
       "id": "structured-data-faqpage-howto-deprecated",
@@ -1655,7 +1657,8 @@
         "https://web.dev/articles/optimize-cls",
         "https://docs.astro.build/en/reference/modules/astro-assets/",
         "https://almanac.httparchive.org/en/2025/performance"
-      ]
+      ],
+      "fix_plain": "Give every `<img>` its real `width` and `height` attributes (the file's pixel size), and in CSS use `img { max-width: 100%; height: auto; }`. The browser then reserves the right space before the image loads. Your framework's image component (next/image, for example) can set them for you. For icons, the displayed size is enough."
     },
     {
       "id": "performance-inp-threshold",
@@ -1949,7 +1952,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/images/",
         "https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decoding"
-      ]
+      ],
+      "fix_plain": "Add `loading=\"lazy\"` and `decoding=\"async\"` to every image below the first screen, so the browser loads them only when the reader scrolls near. Keep the hero image eager (no `loading=\"lazy\"`, with `fetchpriority=\"high\"`). Framework image components (next/image, for example) are lazy by default."
     },
     {
       "id": "performance-build-minified",
@@ -2197,7 +2201,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/images/",
         "https://web.dev/articles/optimize-cls"
-      ]
+      ],
+      "fix_plain": "Give every `<img>` its real `width` and `height` attributes, or an `aspect-ratio` in CSS, so the page does not jump when images load. Keep `height: auto` in CSS so the image still scales. Your framework's image component (next/image, for example) sets them for you."
     },
     {
       "id": "images-descriptive-alt-text",
@@ -2236,7 +2241,8 @@
       "sources": [
         "https://docs.astro.build/en/guides/images/",
         "https://web.dev/articles/optimize-lcp"
-      ]
+      ],
+      "fix_plain": "Mark images below the first screen `loading=\"lazy\"` (and `decoding=\"async\"`); keep only the hero eager. In card grids and long lists, this saves most of the first load. Check that a framework setting or plugin does not force every image to load eagerly."
     },
     {
       "id": "images-lcp-eager-priority",
@@ -3554,7 +3560,8 @@
         "https://csp-evaluator.withgoogle.com",
         "https://developers.cloudflare.com/pages/configuration/headers/"
       ],
-      "title_plain": "Ship a Content-Security-Policy header"
+      "title_plain": "Ship a Content-Security-Policy header",
+      "fix_plain": "Send a Content-Security-Policy header from your host or server. Start with the part that cannot break scripts: `frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests`. Add `script-src` only after you list every script source (analytics and tag managers included), first as `Content-Security-Policy-Report-Only`."
     },
     {
       "id": "platform-vercel-headers-no-conflict",
@@ -3616,7 +3623,8 @@
         "https://developers.cloudflare.com/web-analytics/get-started/",
         "https://webreaper.dev/posts/astro-google-tag-manager-ga4/"
       ],
-      "title_plain": "Analytics installed sitewide and firing pageviews (also on client-side navigation)"
+      "title_plain": "Analytics installed sitewide and firing pageviews (also on client-side navigation)",
+      "fix_plain": "Add your analytics snippet (GA4, or a privacy-friendly tool such as Plausible or Fathom) to the shared head of every page, and check it in the tool's real-time view. In a single-page app, send a page view on each client-side route change, not only on the first load. In the EU and EEA, ask for consent before analytics cookies are set."
     },
     {
       "id": "trust-cookie-consent-gdpr",
@@ -4125,7 +4133,8 @@
       "sources": [
         "https://developers.google.com/search/blog/2009/09/google-does-not-use-keywords-meta-tag",
         "https://developers.google.com/search/docs/crawling-indexing/special-tags"
-      ]
+      ],
+      "fix_plain": "Remove `<meta name=\"keywords\">`. Keep only head tags that do something: `<title>`, the description, robots, canonical, viewport, charset, and Open Graph / Twitter tags. Build them in one shared head template so dead tags do not come back."
     },
     {
       "id": "antipatterns-no-rel-next-prev-for-google",

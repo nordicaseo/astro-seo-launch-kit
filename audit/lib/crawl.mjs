@@ -234,6 +234,30 @@ async function probeBots(url) {
   return { tested: true, browser, results };
 }
 
+/**
+ * The www twin the homepage names as its canonical (www.example.com -> example.com
+ * or the reverse), when that twin answers 200 on its own host and its canonical
+ * names itself. Otherwise null: a canonical to another domain is a deliberate
+ * choice, and an audit of that domain is a different audit.
+ */
+async function canonicalTwin(homepage, host) {
+  if (!homepage.ok) return null;
+  let target;
+  try { target = new URL(canonical(homepage.root) || '', homepage.url); } catch { return null; }
+  if (!/^https?:$/.test(target.protocol) || target.hostname === host || target.hostname !== toggleWww(host)) return null;
+  const start = `${target.origin}/`;
+  const f = await follow(start);
+  const res = await get(f.final.url || start);
+  if (!res.ok || looksLikeHtml(res) === false) return null;
+  const page = makePage({ ...res, requestedUrl: start });
+  let selfHost;
+  try { selfHost = new URL(canonical(page.root) || '', page.url).hostname; } catch { return null; }
+  if (new URL(page.url).hostname !== target.hostname || selfHost !== target.hostname) return null;
+  page.redirectChain = f.chain;
+  page.redirectLoop = f.loop;
+  return { page };
+}
+
 export async function buildContext(target, opts = {}) {
   const maxPages = opts.maxPages ?? 6;
   const maxUrls = opts.maxUrls ?? 200;
@@ -265,7 +289,7 @@ export async function buildContext(target, opts = {}) {
       ? `Could not reach ${u.href} (${homeRes.error || 'network error'}). Check the address and that the site is online.`
       : `${u.href} answered HTTP ${homeRes.status}, also to a browser user agent, so there is no page to audit.`);
   }
-  const homepage = makePage({ ...homeRes, requestedUrl: u.href });
+  let homepage = makePage({ ...homeRes, requestedUrl: u.href });
   homepage.redirectChain = homeFollow.chain;
   homepage.redirectLoop = homeFollow.loop;
 
@@ -274,6 +298,19 @@ export async function buildContext(target, opts = {}) {
   // compared with the right name.
   if (homepage.ok) {
     try { const fu = new URL(homepage.url); origin = fu.origin; host = fu.hostname; protocol = fu.protocol; } catch { /* keep the input host */ }
+  }
+
+  // The same when both twins answer 200 and the site names the other one as its
+  // main URL: "www.example.com" with a canonical to "example.com", which agrees
+  // with itself. Audit example.com; the www copy is still reported by the
+  // duplicate-versions and www checks.
+  let canonicalSwitch = null;
+  const twin = await canonicalTwin(homepage, host);
+  if (twin) {
+    canonicalSwitch = { from: homepage.url, to: twin.page.url };
+    homepage = twin.page;
+    const fu = new URL(homepage.url);
+    origin = fu.origin; host = fu.hostname; protocol = fu.protocol;
   }
 
   // robots.txt. A catch-all route answers /robots.txt with the app's HTML and a
@@ -427,6 +464,7 @@ export async function buildContext(target, opts = {}) {
     framework: detectFramework(homepage),
     userAgent,
     uaFallback,
+    canonicalSwitch,
     redirects,
     variants,
     imageProbe,

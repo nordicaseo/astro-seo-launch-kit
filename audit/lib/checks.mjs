@@ -384,7 +384,12 @@ export const CHECKS = {
       const t = [].concat(n['@type'] || []).map((x) => String(x).toLowerCase());
       return t.some((x) => x === 'organization' || x.endsWith('business') || x === 'corporation' || x === 'ngo');
     });
-    if (!org) return warn('No Organization (or subtype) JSON-LD on the homepage.');
+    if (!org) {
+      // A personal site describes its owner with Person, not Organization.
+      const person = jsonLdNodes(ctx.homepage.root).find((n) => [].concat(n?.['@type'] || []).some((t) => String(t).toLowerCase() === 'person'));
+      if (!person) return warn('No Organization (or subtype) JSON-LD on the homepage. For a personal site, a Person node does the same job.');
+      return person.sameAs ? pass('Person JSON-LD on the homepage (a personal site), with sameAs.') : warn('Person JSON-LD on the homepage, but no sameAs links to the person\'s profiles.');
+    }
     const miss = [];
     if (!org.logo) miss.push('logo');
     if (!org.sameAs) miss.push('sameAs');
@@ -429,7 +434,10 @@ export const CHECKS = {
   },
   'performance-lcp-preload-link': (ctx) => {
     const root = ctx.homepage.root;
-    const pl = linkRel(root, 'preload').find((l) => (l.getAttribute('as') || '') === 'image');
+    const preloads = linkRel(root, 'preload').filter((l) => (l.getAttribute('as') || '') === 'image');
+    const pl = preloads[0];
+    // Preloading many images makes them compete with the one that matters.
+    if (preloads.length > 3) return warn(`${preloads.length} images are preloaded. Preload only the LCP image (one, at most two); the rest compete with it for bandwidth.`, list(preloads.map((l) => l.getAttribute('href') || l.getAttribute('imagesrcset') || ''), 8));
     if (pl) return pass('An image is preloaded in <head>.', pl.getAttribute('href') || pl.getAttribute('imagesrcset'));
     // Lighthouse knows whether the LCP element is an image and whether it is found early.
     const lh = ctx.psi?.lab?.lcpDiscovery;
@@ -452,7 +460,10 @@ export const CHECKS = {
   },
   'performance-preconnect-third-party-origins': (ctx) => {
     const ext = new Set();
-    ctx.homepage.root.querySelectorAll('script[src], link[href]').forEach((e) => {
+    // Only tags that make the browser fetch something early. A canonical, author or
+    // alternate link opens no connection.
+    const FETCHING_REL = /\b(stylesheet|preload|modulepreload|icon|apple-touch-icon|manifest)\b/i;
+    ctx.homepage.root.querySelectorAll('script[src], link[href]').filter((e) => e.tagName.toLowerCase() === 'script' || FETCHING_REL.test(e.getAttribute('rel') || '')).forEach((e) => {
       const s = e.getAttribute('src') || e.getAttribute('href');
       try { const o = new URL(abs(s, ctx.homepage.url)).origin; if (o !== ctx.origin) ext.add(o); } catch {}
     });
@@ -670,7 +681,7 @@ export const CHECKS = {
     return pass('Baseline security headers are present.');
   },
   'platform-content-security-policy': (ctx) =>
-    (ctx.homepage.headers['content-security-policy'] ? pass('Content-Security-Policy header present.') : warn('No Content-Security-Policy header. Add one (Astro 5 has built-in CSP support).')),
+    (ctx.homepage.headers['content-security-policy'] ? pass('Content-Security-Policy header present.') : warn(`No Content-Security-Policy header. Add one${isAstro(ctx) ? ' (Astro 5 has built-in CSP support)' : ''}; even \`frame-ancestors 'self'; base-uri 'self'; object-src 'none'\` blocks framing and plugin abuse without touching your scripts.`)),
   'platform-security-txt-present': async (ctx) => {
     const r = await get(ctx.origin + '/.well-known/security.txt');
     return isRealFile(r) && /contact:/i.test(r.body) ? pass('security.txt present at /.well-known/security.txt.') : manual('Optional: add /.well-known/security.txt (RFC 9116).');
