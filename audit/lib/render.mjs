@@ -57,6 +57,38 @@ export async function findBrowser() {
 }
 
 /**
+ * Take a PNG picture of a local HTML file with headless Chrome.
+ * Returns true when the file was written, false when there is no browser.
+ */
+export async function screenshotFile(htmlPath, pngPath, { width = 1200, height = 675, scale = 2, timeout = 30000 } = {}) {
+  const bin = await findBrowser();
+  if (!bin) return false;
+  let profile;
+  let fs;
+  try {
+    fs = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    const { execFile } = await import('node:child_process');
+    profile = await fs.mkdtemp(path.join(os.tmpdir(), 'seo-audit-chrome-'));
+    const args = [
+      '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+      '--hide-scrollbars', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
+      `--force-device-scale-factor=${scale}`, '--virtual-time-budget=4000',
+      `--screenshot=${path.resolve(pngPath)}`, pathToFileURL(path.resolve(htmlPath)).href,
+    ];
+    if (typeof process.getuid === 'function' && process.getuid() === 0) args.unshift('--no-sandbox');
+    await new Promise((resolve) => execFile(bin, args, { timeout, windowsHide: true }, () => resolve()));
+    return (await fs.stat(pngPath).catch(() => null))?.size > 0;
+  } catch {
+    return false;
+  } finally {
+    if (profile && fs) { try { await fs.rm(profile, { recursive: true, force: true }); } catch { /* temp dir cleanup */ } }
+  }
+}
+
+/**
  * Load a URL in headless Chrome, let its JavaScript run, and return the final
  * DOM as an HTML string. Returns null when rendering is not possible.
  */

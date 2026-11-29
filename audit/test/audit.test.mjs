@@ -216,6 +216,23 @@ test('an llms.txt with no Markdown H1 is a warning', async () => {
   assert.equal(r['crawlability-llms-txt-optional'].status, 'warn');
 });
 
+// ------------------------------------------------------------------ the share card
+test('share card: shows the site, the score and the eight crawl checks', async () => {
+  const { renderCard } = await import('../lib/card.mjs');
+  const clean = await audit('clean');
+  const html = renderCard(clean.report);
+  assert.match(html, /127\.0\.0\.1/);
+  assert.match(html, new RegExp(`>${clean.report.score}<`));
+  assert.equal((html.match(/class="row /g) || []).length, 8);
+  assert.match(html, /Content is in the HTML/);
+
+  const spa = await audit('spa');
+  const bad = renderCard(spa.report);
+  assert.match(bad, /Content only appears after JavaScript runs/);
+  assert.match(bad, /No XML sitemap found/);
+  assert.match(bad, /crawl and indexing checks fail/);
+});
+
 // ------------------------------------------------------------------ the Claude Code plugin
 test('plugin: the bundled auditor is built from the current source (run `npm run build`)', async () => {
   const bundle = await readFile(BUNDLE, 'utf8');

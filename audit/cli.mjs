@@ -9,6 +9,8 @@ import { dirname, join } from 'node:path';
 import pc from 'picocolors';
 import { runAudit, loadRules } from './lib/runner.mjs';
 import { renderHtml } from './lib/report-html.mjs';
+import { renderCard } from './lib/card.mjs';
+import { screenshotFile } from './lib/render.mjs';
 import { startServer } from './lib/serve.mjs';
 import { appendEvent, resetSession, sessionPath } from './lib/session.mjs';
 
@@ -74,6 +76,8 @@ ${pc.bold('SEO Launch Kit')} — automated pre-flight SEO audit
 Audit options:
   --json[=file]      Write a JSON report (default: reports/<host>-seo.json)
   --html[=file]      Write a self-contained HTML report
+  --card[=file]      Write a share card (1200x675): an HTML file and, when a
+                       Chrome-family browser is installed, a PNG next to it
   --out=dir          Output directory for reports (default: ./reports)
   --max=N            Pages to audit in depth (default: 6)
   --max-urls=N       Sitemap URLs to check for status, noindex and canonical
@@ -188,6 +192,16 @@ Examples:
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, renderHtml(report));
     console.log(pc.dim(`  HTML  → ${file}`));
+  }
+
+  if (args.card) {
+    const file = typeof args.card === 'string' ? args.card : join(outDir, `${base}-seo-card.html`);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, renderCard(report));
+    console.log(pc.dim(`  Card  → ${file}`));
+    const png = file.replace(/\.html?$/i, '') + '.png';
+    if (await screenshotFile(file, png)) console.log(pc.dim(`  Card  → ${png}`));
+    else console.log(pc.dim('  Card  : no Chrome-family browser found for the PNG; open the HTML file and take a screenshot.'));
   }
 
   // ---- live-dashboard session event

@@ -159,6 +159,7 @@ Every rule ends up as one of:
 node audit/cli.mjs <url> [options]
   --json[=file]    Write a JSON report (default reports/<host>-seo.json)
   --html[=file]    Write a self-contained HTML report
+  --card[=file]    Write a share card (1200x675): an HTML file and, with Chrome installed, a PNG
   --out=dir        Report output directory (default ./reports)
   --max=N          Pages to audit in depth (default 6)
   --max-urls=N     Sitemap URLs to check for status/noindex/canonical (default 200, 0 = off)
@@ -169,6 +170,15 @@ node audit/cli.mjs <url> [options]
                      critical (default) | high | warn | none
   --only=section   Print one section (e.g. crawlability)
   --quiet          Summary line only
+```
+
+### Share the result
+
+`--card` writes one picture of the audit, sized for a post: the site, the score, and the eight checks that decide if Google and AI assistants can read it.
+
+```bash
+node audit/cli.mjs https://your-site.com --card
+# reports/your-site.com-seo-card.png  (and .html)
 ```
 
 ### Use it in CI

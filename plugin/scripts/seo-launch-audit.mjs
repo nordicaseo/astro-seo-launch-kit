@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SEO Launch Kit auditor, bundled from ./audit by scripts/build-plugin.mjs. Do not edit.
-// source-hash: cdd2578f077e95d2
+// source-hash: 806fd092dac44405
 import { createRequire as __seoKitCreateRequire } from 'node:module';
 const require = __seoKitCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -965,21 +965,21 @@ var require_node2 = __commonJS({
 var require_lib2 = __commonJS({
   "node_modules/domhandler/lib/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DomHandler = void 0;
@@ -1216,18 +1216,18 @@ var require_decode_codepoint = __commonJS({
 var require_decode = __commonJS({
   "node_modules/entities/lib/decode.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
     var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
       Object.defineProperty(o, "default", { enumerable: true, value: v });
@@ -1972,18 +1972,18 @@ var require_lib4 = __commonJS({
       };
       return __assign.apply(this, arguments);
     };
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
     var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
       Object.defineProperty(o, "default", { enumerable: true, value: v });
@@ -2833,21 +2833,21 @@ var require_feeds = __commonJS({
 var require_lib5 = __commonJS({
   "node_modules/domutils/lib/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.hasChildren = exports.isDocument = exports.isComment = exports.isText = exports.isCDATA = exports.isTag = void 0;
@@ -3417,21 +3417,21 @@ var require_stringify2 = __commonJS({
 var require_commonjs = __commonJS({
   "node_modules/css-what/lib/commonjs/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.stringify = exports.parse = exports.isTraversal = void 0;
@@ -4479,18 +4479,18 @@ var require_general = __commonJS({
 var require_compile2 = __commonJS({
   "node_modules/css-select/lib/compile.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
     var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
       Object.defineProperty(o, "default", { enumerable: true, value: v });
@@ -4611,18 +4611,18 @@ var require_compile2 = __commonJS({
 var require_lib7 = __commonJS({
   "node_modules/css-select/lib/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o, k2, desc);
-    }) : (function(o, m, k, k2) {
+    }) : (function(o, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
+      o[k2] = m2[k];
     }));
     var __setModuleDefault = exports && exports.__setModuleDefault || (Object.create ? (function(o, v) {
       Object.defineProperty(o, "default", { enumerable: true, value: v });
@@ -6333,16 +6333,16 @@ var attr = (el, name) => el ? el.getAttribute(name) : void 0;
 var txt = (el) => el ? el.text.trim() : "";
 function metaMap(root) {
   const map = {};
-  for (const m of root.querySelectorAll("meta")) {
-    const key = (m.getAttribute("name") || m.getAttribute("property") || m.getAttribute("http-equiv") || "").toLowerCase();
-    if (key && map[key] === void 0) map[key] = m.getAttribute("content") ?? "";
+  for (const m2 of root.querySelectorAll("meta")) {
+    const key = (m2.getAttribute("name") || m2.getAttribute("property") || m2.getAttribute("http-equiv") || "").toLowerCase();
+    if (key && map[key] === void 0) map[key] = m2.getAttribute("content") ?? "";
   }
   return map;
 }
 function metaAll(root, key) {
   key = key.toLowerCase();
   return root.querySelectorAll("meta").filter(
-    (m) => (m.getAttribute("name") || m.getAttribute("property") || "").toLowerCase() === key
+    (m2) => (m2.getAttribute("name") || m2.getAttribute("property") || "").toLowerCase() === key
   );
 }
 function canonical(root) {
@@ -6405,8 +6405,8 @@ function visibleTextLength(root) {
   return clone.text.replace(/\s+/g, " ").trim().length;
 }
 function robotsDirectives(root, headers = {}) {
-  const m = metaMap(root);
-  return [m["robots"], m["googlebot"], headers["x-robots-tag"]].filter(Boolean).join(", ").toLowerCase();
+  const m2 = metaMap(root);
+  return [m2["robots"], m2["googlebot"], headers["x-robots-tag"]].filter(Boolean).join(", ").toLowerCase();
 }
 var MOUNT_NODES = ["#root", "#app", "#__next", "#__nuxt", "#svelte", "#q-app", "#___gatsby"];
 function emptyMountNode(root) {
@@ -6417,13 +6417,13 @@ function emptyMountNode(root) {
   return null;
 }
 function pageSignals(root) {
-  const m = metaMap(root);
+  const m2 = metaMap(root);
   return {
     textLen: visibleTextLength(root),
     links: root.querySelectorAll("a[href]").length,
     h1: root.querySelectorAll("h1").length,
     title: txt(root.querySelector("title")),
-    description: m["description"] || "",
+    description: m2["description"] || "",
     canonical: canonical(root) || "",
     emptyMount: emptyMountNode(root)
   };
@@ -6504,8 +6504,8 @@ function matchRules(rules, path) {
 }
 function canFetch(robots, token, path = "/") {
   const { group, rules } = rulesFor(robots, token);
-  const m = matchRules(rules, path || "/");
-  return { allowed: m.allowed, rule: m.rule, group };
+  const m2 = matchRules(rules, path || "/");
+  return { allowed: m2.allowed, rule: m2.rule, group };
 }
 
 // audit/lib/bots.mjs
@@ -6629,6 +6629,46 @@ async function findBrowser() {
     cached = null;
   }
   return cached;
+}
+async function screenshotFile(htmlPath, pngPath, { width = 1200, height = 675, scale = 2, timeout = 3e4 } = {}) {
+  const bin = await findBrowser();
+  if (!bin) return false;
+  let profile;
+  let fs;
+  try {
+    fs = await import("node:fs/promises");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { pathToFileURL } = await import("node:url");
+    const { execFile } = await import("node:child_process");
+    profile = await fs.mkdtemp(path.join(os.tmpdir(), "seo-audit-chrome-"));
+    const args = [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
+      "--hide-scrollbars",
+      `--user-data-dir=${profile}`,
+      `--window-size=${width},${height}`,
+      `--force-device-scale-factor=${scale}`,
+      "--virtual-time-budget=4000",
+      `--screenshot=${path.resolve(pngPath)}`,
+      pathToFileURL(path.resolve(htmlPath)).href
+    ];
+    if (typeof process.getuid === "function" && process.getuid() === 0) args.unshift("--no-sandbox");
+    await new Promise((resolve) => execFile(bin, args, { timeout, windowsHide: true }, () => resolve()));
+    return (await fs.stat(pngPath).catch(() => null))?.size > 0;
+  } catch {
+    return false;
+  } finally {
+    if (profile && fs) {
+      try {
+        await fs.rm(profile, { recursive: true, force: true });
+      } catch {
+      }
+    }
+  }
 }
 async function renderUrl(url, { timeout = 3e4, budget = 8e3 } = {}) {
   const bin = await findBrowser();
@@ -6761,9 +6801,9 @@ var locRe = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
 var unXml = (s) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 function extractLocs(xml) {
   const out = [];
-  let m;
+  let m2;
   locRe.lastIndex = 0;
-  while (m = locRe.exec(xml)) out.push(unXml(m[1].trim()));
+  while (m2 = locRe.exec(xml)) out.push(unXml(m2[1].trim()));
   return out;
 }
 var isSitemapXml = (res) => res.ok && /<(urlset|sitemapindex)[\s>]/i.test(res.body);
@@ -6915,8 +6955,8 @@ async function probeImages(homepage) {
   const items = await mapLimit(list2, 4, async (url) => {
     const r = await get(url, { method: "HEAD" });
     const cc = r.headers["cache-control"] || "";
-    const m = cc.match(/(?:^|[\s,])max-age=(\d+)/i);
-    const maxAge = m ? Number(m[1]) : null;
+    const m2 = cc.match(/(?:^|[\s,])max-age=(\d+)/i);
+    const maxAge = m2 ? Number(m2[1]) : null;
     return { url, ok: r.ok, status: r.status, bytes: Number(r.headers["content-length"]) || null, type: r.headers["content-type"] || "", cacheControl: cc, maxAge, immutable: /immutable/i.test(cc) };
   });
   return { tested: items.length > 0, items: items.filter((i) => i.ok && /^image\//i.test(i.type)) };
@@ -7456,16 +7496,16 @@ var CHECKS = {
     return pass("Responsive viewport meta tag present.", v);
   },
   "metadata-og-image": (ctx) => {
-    const m = metaMap(ctx.homepage.root);
-    const img = m["og:image"] || m["twitter:image"];
+    const m2 = metaMap(ctx.homepage.root);
+    const img = m2["og:image"] || m2["twitter:image"];
     if (!img) return fail("No og:image / twitter:image \u2014 shared links will have no preview image.");
     if (!/^https:\/\//i.test(img)) return warn("og:image is not an absolute HTTPS URL (required by most platforms).", img);
     return pass("og:image present as an absolute HTTPS URL (recommend 1200\xD7630).", img);
   },
   "metadata-og-core-properties": (ctx) => {
-    const m = metaMap(ctx.homepage.root);
+    const m2 = metaMap(ctx.homepage.root);
     const need = ["og:title", "og:description", "og:url", "og:type", "og:site_name"];
-    const missing = need.filter((k) => !m[k]);
+    const missing = need.filter((k) => !m2[k]);
     if (missing.length >= 3) return fail(`Missing core Open Graph properties: ${missing.join(", ")}.`);
     if (missing.length) return warn(`Missing Open Graph properties: ${missing.join(", ")}.`);
     return pass("Core Open Graph properties present.");
@@ -7479,7 +7519,7 @@ var CHECKS = {
   "metadata-meta-description": (ctx) => {
     const descs = htmlPages(ctx).map((p) => ({ url: p.url, d: metaMap(p.root)["description"] || "" }));
     const missing = descs.filter((x) => !x.d);
-    if (missing.length) return fail(`${missing.length} sampled page(s) have no meta description.`, missing.map((m) => m.url).join("\n"));
+    if (missing.length) return fail(`${missing.length} sampled page(s) have no meta description.`, missing.map((m2) => m2.url).join("\n"));
     const bad = descs.filter((x) => x.d.length < 70 || x.d.length > 165);
     if (bad.length) return warn(`${bad.length} description(s) are outside the ~130\u2013160 char sweet spot.`, bad.map((b) => `${b.d.length}c ${b.url}`).join("\n"));
     return pass(`All ${descs.length} sampled pages have a well-sized meta description.`);
@@ -8217,9 +8257,9 @@ async function runPsi(url, apiKey, strategy = "mobile") {
   const cat = lh.categories || {};
   const field = data.loadingExperience?.metrics || {};
   const fieldMetric = (k) => {
-    const m = field[k];
-    if (!m) return null;
-    return { p75: m.percentile, category: m.category };
+    const m2 = field[k];
+    if (!m2) return null;
+    return { p75: m2.percentile, category: m2.category };
   };
   return {
     ok: true,
@@ -8404,12 +8444,12 @@ function renderHtml(report) {
     const failN = sec.results.filter((r) => r.status === "fail").length;
     return `<section><h2>${esc(sec.name)} <span class="ct">${sec.results.length} checks${failN ? " \xB7 " + failN + " failed" : ""}</span></h2><div class="panel">${rows}</div></section>`;
   }).join("");
-  const m = report.meta || {};
-  const coverage = m.framework ? [
-    `Stack: ${m.framework.name}${m.framework.id === "astro" ? "" : " (Astro-only rules skipped)"}`,
+  const m2 = report.meta || {};
+  const coverage = m2.framework ? [
+    `Stack: ${m2.framework.name}${m2.framework.id === "astro" ? "" : " (Astro-only rules skipped)"}`,
     `${report.pagesAudited.length} page(s) audited in depth`,
-    `${m.sitemapUrlsChecked} of ${m.sitemapUrls} sitemap URLs checked`,
-    m.render?.pages ? `${m.render.pages} page(s) compared with their JavaScript-rendered version` : "JavaScript rendering off"
+    `${m2.sitemapUrlsChecked} of ${m2.sitemapUrls} sitemap URLs checked`,
+    m2.render?.pages ? `${m2.render.pages} page(s) compared with their JavaScript-rendered version` : "JavaScript rendering off"
   ].join(" \xB7 ") : "";
   const top = (report.topIssues || []).length ? `<section><h2>Fix these first <span class="ct">${report.topIssues.length}</span></h2><div class="panel">${report.topIssues.map((x) => `
       <div class="row"><div class="st ${x.status}">${ICON[x.status]}</div><div><div class="ti">${esc(x.title)}</div><div class="mt"><span class="bd sev-${x.severity}">${x.severity}</span></div><div class="de">${esc(x.detail)}</div></div></div>`).join("")}</div></section>` : "";
@@ -8440,6 +8480,120 @@ ${top}
 ${sections}
 <div class="sub" style="margin-top:30px">Generated by SEO Launch Kit \xB7 ${report.totals.total} checks \xB7 ${report.meta.automatedChecks} automated</div>
 </div></body></html>`;
+}
+
+// audit/lib/card.mjs
+var esc2 = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+var ROWS = [
+  ["crawlability-content-in-initial-html", "Content is in the HTML, not JavaScript-only", "Content only appears after JavaScript runs", "Part of the content needs JavaScript"],
+  ["crawlability-no-disallow-all-production", "robots.txt lets Google and Bing in", "robots.txt blocks search engines", "robots.txt is missing or blocks some pages"],
+  ["crawlability-bots-not-blocked-by-firewall", "No firewall block for search or AI crawlers", "A firewall refuses crawlers", "A firewall refuses some crawlers"],
+  ["crawlability-ai-crawler-policy-intentional", "ChatGPT, Claude and Perplexity are allowed", "robots.txt blocks AI search crawlers", "robots.txt blocks AI search crawlers"],
+  ["crawlability-no-accidental-noindex", "No page is set to noindex", "Pages are set to noindex", "Pages are set to noindex"],
+  ["crawlability-sitemap-only-indexable-canonical-urls", "Every sitemap URL can be indexed", "The sitemap lists URLs that cannot be indexed", "The sitemap has URLs to check"],
+  ["crawlability-404-real-status", "Missing pages return a real 404", "Missing pages return 200 (soft 404)", "Missing pages return an odd status"],
+  ["urls-no-duplicate-url-versions", "One address per page (www, http, slash)", "Other addresses serve a copy of the site", "Other addresses are joined in a weak way"]
+];
+function rowsFor(report) {
+  const byId = Object.fromEntries(report.sections.flatMap((s) => s.results).map((r) => [r.id, r]));
+  const m2 = report.meta || {};
+  const note = {
+    "crawlability-content-in-initial-html": m2.render?.pages ? `${m2.render.pages} pages rendered` : "raw HTML",
+    "crawlability-bots-not-blocked-by-firewall": "8 crawlers tested",
+    "crawlability-no-accidental-noindex": `${m2.sitemapUrlsChecked || report.pagesAudited.length} pages`,
+    "crawlability-sitemap-only-indexable-canonical-urls": m2.sitemapUrls ? `${m2.sitemapUrlsChecked} of ${m2.sitemapUrls} URLs` : ""
+  };
+  return ROWS.map(([id, ok, bad, weak]) => {
+    let r = byId[id];
+    if (id === "crawlability-sitemap-only-indexable-canonical-urls" && r?.status === "skip") {
+      return { status: "fail", text: "No XML sitemap found", note: "" };
+    }
+    const status = r?.status || "manual";
+    let text = status === "pass" ? ok : status === "fail" ? bad : status === "warn" ? weak : `${ok}: not tested`;
+    let side = status === "manual" || status === "skip" ? "" : note[id] || "";
+    if (id === "urls-no-duplicate-url-versions" && (status === "warn" || status === "fail")) {
+      const mark = status === "fail" ? "FAIL" : "warn";
+      const which = String(r.evidence || "").split("\n").filter((l) => l.startsWith(mark)).map((l) => l.slice(4).trim().split(/\s{2,}|\s+https?:/)[0].trim());
+      if (which.length && status === "warn") text = `${which.length} other address${which.length > 1 ? "es" : ""} could redirect better`;
+      side = which.slice(0, 2).join(", ");
+    }
+    return { status, text, note: side };
+  });
+}
+function renderCard(report) {
+  const rows = rowsFor(report);
+  const t = report.totals;
+  const host = (() => {
+    try {
+      return new URL(report.target).hostname.replace(/^www\./, "");
+    } catch {
+      return report.target;
+    }
+  })();
+  const blockers = rows.filter((r) => r.status === "fail").length;
+  const weak = rows.filter((r) => r.status === "warn").length;
+  const verdict = blockers ? `${blockers} of 8 crawl and indexing checks fail.` : weak ? `No blocker found. ${weak} thing${weak > 1 ? "s" : ""} to tighten.` : "Yes. No crawl or indexing blocker found.";
+  const tone = blockers ? "fail" : weak ? "warn" : "pass";
+  const scored = (t.pass || 0) + (t.warn || 0) + (t.fail || 0) || 1;
+  const pct = (n) => `${(n || 0) / scored * 100}%`;
+  const date = new Date(report.generatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const icon = { pass: "\u2713", fail: "\u2715", warn: "!", manual: "\u2013", skip: "\u2013" };
+  const size = host.length > 22 ? 34 : host.length > 15 ? 44 : 56;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1200"><meta name="robots" content="noindex">
+<title>SEO audit card \xB7 ${esc2(host)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E1116;--panel:#151A22;--line:#232A35;--text:#EEF1F5;--muted:#8B93A1;--brand:#FF6A1F;--pass:#3DDC84;--warn:#F5B83D;--fail:#FF5A52;--skip:#5B6472}
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:675px;background:var(--bg);color:var(--text);font-family:Geist,Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.mono{font-family:"Geist Mono","SF Mono",ui-monospace,Menlo,monospace}
+.card{position:relative;width:1200px;height:675px;display:grid;grid-template-columns:392px 1fr;grid-template-rows:1fr 64px}
+.left{padding:44px 40px 0 48px;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.host{font-size:${size}px;font-weight:800;letter-spacing:-.03em;line-height:1.02;margin-top:12px;overflow-wrap:anywhere}
+.stack{margin-top:14px;font-size:16px;color:var(--muted)}
+.score{margin-top:auto;display:flex;align-items:baseline;gap:10px}
+.score b{font-size:168px;font-weight:800;letter-spacing:-.06em;line-height:.86;color:var(--${tone === "fail" ? "fail" : report.score >= 90 ? "pass" : report.score >= 70 ? "warn" : "fail"})}
+.score span{font-size:30px;color:var(--muted);font-weight:500}
+.track{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:26px;gap:3px}
+.track i{display:block;height:100%}.track .p{background:var(--pass)}.track .w{background:var(--warn)}.track .f{background:var(--fail)}
+.totals{display:flex;gap:22px;margin:16px 0 34px;font-size:15px;color:var(--muted)}
+.totals b{color:var(--text);font-weight:600}
+.right{padding:44px 48px 0 44px;display:flex;flex-direction:column}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.verdict{margin-top:8px;font-size:19px;font-weight:500;color:var(--${tone})}
+.rows{margin-top:22px;display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;padding:11.5px 0;border-top:1px solid var(--line);font-size:19px}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#0B0E12}
+.dot.pass{background:var(--pass)}.dot.warn{background:var(--warn)}.dot.fail{background:var(--fail);color:#fff}.dot.manual,.dot.skip{background:var(--skip);color:#fff}
+.row .n{font-size:14px;color:var(--muted)}
+.row.fail .t{color:var(--fail);font-weight:600}.row.warn .t{color:var(--warn)}.row.manual .t,.row.skip .t{color:var(--muted)}
+.foot{grid-column:1 / -1;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 48px;font-size:15px;color:var(--muted)}
+.foot b{color:var(--text);font-weight:600}.foot .mk{color:var(--brand);font-weight:700}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:10px;box-shadow:0 0 0 4px rgba(255,106,31,.18)}
+</style></head><body><div class="card">
+  <div class="left">
+    <div class="kicker">Technical SEO audit</div>
+    <div class="host">${esc2(host)}</div>
+    <div class="stack">${esc2([report.meta?.framework?.id && report.meta.framework.id !== "unknown" && report.meta.framework.id !== "spa" ? report.meta.framework.name : "", report.meta?.sitemapUrls ? `${report.meta.sitemapUrls} URLs in the sitemap` : ""].filter(Boolean).join(" \xB7 "))}</div>
+    <div class="score"><b class="mono">${report.score}</b><span class="mono">/100</span></div>
+    <div class="track"><i class="p" style="width:${pct(t.pass)}"></i><i class="w" style="width:${pct(t.warn)}"></i><i class="f" style="width:${pct(t.fail)}"></i></div>
+    <div class="totals mono"><span><b>${t.pass || 0}</b> pass</span><span><b>${t.warn || 0}</b> warn</span><span><b>${t.fail || 0}</b> fail</span></div>
+  </div>
+  <div class="right">
+    <h1>Can Google and AI assistants read this site?</h1>
+    <div class="verdict">${esc2(verdict)}</div>
+    <div class="rows">${rows.map((r) => `
+      <div class="row ${r.status}"><div class="dot ${r.status}">${icon[r.status] || "\u2013"}</div><div class="t">${esc2(r.text)}</div><div class="n mono">${esc2(r.note)}</div></div>`).join("")}
+    </div>
+  </div>
+  <div class="foot"><div><span class="live"></span><b>SEO Launch Kit</b> &nbsp;\xB7&nbsp; free and open source &nbsp;\xB7&nbsp; by <span class="mk">Maark</span></div><div class="mono">${scored} automated checks \xB7 ${esc2(m(report))} \xB7 ${esc2(date)}</div></div>
+</div></body></html>`;
+}
+function m(report) {
+  const meta = report.meta || {};
+  return meta.sitemapUrls ? `${meta.sitemapUrlsChecked} of ${meta.sitemapUrls} URLs crawled` : `${report.pagesAudited.length} pages crawled`;
 }
 
 // audit/lib/serve.mjs
@@ -8604,6 +8758,8 @@ ${import_picocolors.default.bold("SEO Launch Kit")} \u2014 automated pre-flight 
 Audit options:
   --json[=file]      Write a JSON report (default: reports/<host>-seo.json)
   --html[=file]      Write a self-contained HTML report
+  --card[=file]      Write a share card (1200x675): an HTML file and, when a
+                       Chrome-family browser is installed, a PNG next to it
   --out=dir          Output directory for reports (default: ./reports)
   --max=N            Pages to audit in depth (default: 6)
   --max-urls=N       Sitemap URLs to check for status, noindex and canonical
@@ -8672,13 +8828,13 @@ ${sec.name}`)) + import_picocolors.default.dim(`  (${sec.results.length} checks)
       }
     }
   }
-  const m = report.meta;
+  const m2 = report.meta;
   console.log("\n" + import_picocolors.default.bold("Coverage"));
-  console.log(import_picocolors.default.dim(`  Stack: ${m.framework.name}${m.framework.id === "astro" ? "" : " (Astro-only rules are skipped)"}`));
-  console.log(import_picocolors.default.dim(`  Pages audited in depth: ${report.pagesAudited.length} (from ${m.sampleSource})`));
-  console.log(import_picocolors.default.dim(`  Sitemap URLs checked: ${m.sitemapUrlsChecked} of ${m.sitemapUrls}`));
-  console.log(import_picocolors.default.dim(`  JavaScript rendering: ${m.render.pages ? `${m.render.pages} page(s) compared in a browser` : !m.render.requested ? "off (--no-render)" : m.render.available ? "the browser returned no page" : "off (no Chrome, Chromium, Edge or Brave found)"}`));
-  if (m.userAgentBlocked) console.log(import_picocolors.default.yellow(`  The site answered this tool's own user agent with HTTP ${m.userAgentBlocked}, so the audit ran as a browser.`));
+  console.log(import_picocolors.default.dim(`  Stack: ${m2.framework.name}${m2.framework.id === "astro" ? "" : " (Astro-only rules are skipped)"}`));
+  console.log(import_picocolors.default.dim(`  Pages audited in depth: ${report.pagesAudited.length} (from ${m2.sampleSource})`));
+  console.log(import_picocolors.default.dim(`  Sitemap URLs checked: ${m2.sitemapUrlsChecked} of ${m2.sitemapUrls}`));
+  console.log(import_picocolors.default.dim(`  JavaScript rendering: ${m2.render.pages ? `${m2.render.pages} page(s) compared in a browser` : !m2.render.requested ? "off (--no-render)" : m2.render.available ? "the browser returned no page" : "off (no Chrome, Chromium, Edge or Brave found)"}`));
+  if (m2.userAgentBlocked) console.log(import_picocolors.default.yellow(`  The site answered this tool's own user agent with HTTP ${m2.userAgentBlocked}, so the audit ran as a browser.`));
   if (report.topIssues.length && !args.quiet) {
     console.log("\n" + import_picocolors.default.bold(import_picocolors.default.red(`Fix these first (${report.topIssues.length})`)));
     report.topIssues.slice(0, 12).forEach((r, i) => {
@@ -8708,6 +8864,15 @@ ${sec.name}`)) + import_picocolors.default.dim(`  (${sec.results.length} checks)
     await mkdir2(dirname2(file), { recursive: true });
     await writeFile2(file, renderHtml(report));
     console.log(import_picocolors.default.dim(`  HTML  \u2192 ${file}`));
+  }
+  if (args.card) {
+    const file = typeof args.card === "string" ? args.card : join2(outDir, `${base}-seo-card.html`);
+    await mkdir2(dirname2(file), { recursive: true });
+    await writeFile2(file, renderCard(report));
+    console.log(import_picocolors.default.dim(`  Card  \u2192 ${file}`));
+    const png = file.replace(/\.html?$/i, "") + ".png";
+    if (await screenshotFile(file, png)) console.log(import_picocolors.default.dim(`  Card  \u2192 ${png}`));
+    else console.log(import_picocolors.default.dim("  Card  : no Chrome-family browser found for the PNG; open the HTML file and take a screenshot."));
   }
   if (args.session) {
     const fails = report.sections.flatMap((s) => s.results).filter((r) => r.status === "fail").map((r) => ({ rule: r.id, title: r.title, severity: r.severity })).slice(0, 60);
