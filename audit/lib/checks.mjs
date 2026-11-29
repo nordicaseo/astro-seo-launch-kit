@@ -716,9 +716,10 @@ export const CHECKS = {
     return has ? warn('rel=next/prev present — harmless, but Google ignores it for indexing. Do not rely on it.') : pass('No rel=next/prev relied upon.');
   },
   'antipatterns-no-hidden-text-keyword-stuffing': (ctx) => {
-    const hidden = (ctx.homepage.html.match(/style=["'][^"']*(display:\s*none|visibility:\s*hidden|font-size:\s*0|text-indent:\s*-?\d{3,})/gi) || []).length;
-    if (hidden > 3) return warn(`${hidden} inline-hidden elements found — verify none hide keyword-stuffed text.`);
-    return pass('No obvious hidden-text/keyword-stuffing patterns.');
+    const hidden = inlineHiddenText(ctx.homepage.root);
+    const shown = hidden.map(({ tag, text }) => `<${tag}> "${text.length > 80 ? `${text.slice(0, 80)}…` : text}"`);
+    if (hidden.length > 3) return warn(`${hidden.length} elements with text are hidden by an inline style — verify none hide keyword-stuffed text.`, list(shown, 10));
+    return pass('No obvious hidden-text/keyword-stuffing patterns.', shown.length ? list(shown, 10) : undefined);
   },
 };
 
@@ -855,11 +856,11 @@ Object.assign(CHECKS, {
     return pass('Build assets are minified.');
   },
   'structured-data-article-blog-posts': (ctx) => {
-    const articles = htmlPages(ctx).filter((p) => hasSchemaType(p.root, 'Article') || hasSchemaType(p.root, 'BlogPosting') || /\/(blog|article|post|news)\//i.test(p.url));
+    const articles = htmlPages(ctx).filter((p) => jsonLdNodes(p.root).some(isArticleNode) || (ARTICLE_URL.test(pathOf(p.url)) && !isListingPage(p)));
     if (!articles.length) return manual('No article/blog pages sampled.');
     const bad = [];
     for (const p of articles) {
-      const node = jsonLdNodes(p.root).find((n) => /article|blogposting/i.test([].concat(n['@type'] || []).join(',')));
+      const node = jsonLdNodes(p.root).find(isArticleNode);
       if (!node) { bad.push(`${p.url} (no Article schema)`); continue; }
       const miss = ['headline', 'image', 'datePublished', 'author'].filter((k) => !node[k]);
       if (miss.length) bad.push(`${p.url} (missing ${miss.join(',')})`);
@@ -877,6 +878,46 @@ Object.assign(CHECKS, {
 });
 
 // ---------------------------------------------------------------- shared helpers
+
+// An inline style that hides an element's text: display:none, visibility:hidden,
+// a font size of exactly zero, or a text-indent of -100 or more. (`font-size:0.68rem`
+// is small text, not hidden text.)
+const HIDING_STYLE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?\s*(?:!important\s*)?(?:;|$)|text-indent\s*:\s*-\d{3,})/i;
+// Hidden by design and never page text: tracking iframes in <noscript>, SVG parts
+// (gradient stops), templates, scripts and styles.
+const NOT_PAGE_TEXT = new Set(['noscript', 'iframe', 'svg', 'template', 'script', 'style']);
+
+/** Outermost elements that carry text and are hidden by their own inline style. */
+function inlineHiddenText(root) {
+  const out = [];
+  const seen = new Set();
+  for (const el of root.querySelectorAll('[style]')) {
+    if (!HIDING_STYLE.test(el.getAttribute('style') || '')) continue;
+    let skip = false;
+    for (let a = el; a && a.tagName; a = a.parentNode) {
+      if (NOT_PAGE_TEXT.has(a.tagName.toLowerCase()) || (a !== el && seen.has(a))) { skip = true; break; }
+    }
+    if (skip) continue;
+    const text = el.text.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    seen.add(el);
+    out.push({ tag: el.tagName.toLowerCase(), text });
+  }
+  return out;
+}
+
+// A blog index, a paginated or tag/category list, or a page typed as a list
+// links to articles but is not one.
+const LISTING_TYPES = /^(blog|collectionpage|itemlist|searchresultspage)$/i;
+const ARTICLE_URL = /\/(?:blog|articles?|posts?|news)\/[^/?#]+/i;
+const LISTING_URL = /\/(?:blog|articles?|posts?|news)\/(?:page|category|categories|tags?|authors?)(?:\/|$)/i;
+function isListingPage(p) {
+  if (LISTING_URL.test(pathOf(p.url))) return true;
+  return jsonLdNodes(p.root).some((n) => [].concat(n?.['@type'] || []).some((t) => LISTING_TYPES.test(String(t))));
+}
+const ARTICLE_TYPE = /^(article|blogposting|newsarticle|techarticle|report|scholarlyarticle)$/i;
+const isArticleNode = (n) => [].concat(n?.['@type'] || []).some((t) => ARTICLE_TYPE.test(String(t)));
+
 function slugCheck(ctx) {
   const bad = ctx.pages
     .map((p) => { try { return new URL(p.url).pathname; } catch { return ''; } })

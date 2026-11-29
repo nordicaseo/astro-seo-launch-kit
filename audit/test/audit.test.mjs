@@ -216,6 +216,67 @@ test('an llms.txt with no Markdown H1 is a warning', async () => {
   assert.equal(r['crawlability-llms-txt-optional'].status, 'warn');
 });
 
+// ------------------------------------------------------------------ false alarms found on real sites
+// These call the check functions on hand-made pages, so each case is exact.
+async function runCheck(id, pages) {
+  const { CHECKS } = await import('../lib/checks.mjs');
+  const { parseHtml } = await import('../lib/dom.mjs');
+  const parsed = pages.map(({ url, html }) => ({ url, html, root: parseHtml(html), ok: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  return CHECKS[id]({ homepage: parsed[0], pages: parsed });
+}
+const ld = (obj) => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
+
+test('hidden text: small text, SVG gradient stops and the GTM noscript iframe are not hidden text', async () => {
+  const html = `<html><body>
+    ${'<span style="font-size:0.68rem;font-weight:700">Visitor review</span>'.repeat(6)}
+    <svg><defs><linearGradient id="g">${'<stop style="stop-color:#000;stop-opacity:0"></stop>'.repeat(5)}</linearGradient></defs></svg>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-X" style="display:none;visibility:hidden"></iframe></noscript>
+    <div style="display:none"></div><p style="font-size:0.9rem">Body text</p></body></html>`;
+  const r = await runCheck('antipatterns-no-hidden-text-keyword-stuffing', [{ url: 'https://x.test/', html }]);
+  assert.equal(r.status, 'pass', r.detail);
+});
+
+test('hidden text: text hidden by display:none, font-size:0 or a big text-indent is reported and named', async () => {
+  const html = `<html><body><p>Hello</p>
+    <div style="display:none">cheap reddit upvotes buy upvotes</div>
+    <div style="font-size:0;">best upvotes service</div>
+    <span style="color:#fff; text-indent:-9999px">upvotes upvotes</span>
+    <div style="visibility: hidden"><span style="display:none">nested counts once</span>aged accounts</div></body></html>`;
+  const r = await runCheck('antipatterns-no-hidden-text-keyword-stuffing', [{ url: 'https://x.test/', html }]);
+  assert.equal(r.status, 'warn');
+  assert.match(r.detail, /^4 elements/);
+  assert.match(r.evidence, /cheap reddit upvotes/);
+});
+
+test('article schema: a blog index, a paged list and a tag page are not articles', async () => {
+  const index = `<html><head>${ld({ '@context': 'https://schema.org', '@type': 'Blog', blogPost: [{ '@type': 'BlogPosting', headline: 'A' }] })}</head><body><h1>Blog</h1></body></html>`;
+  const plain = '<html><body><h1>List</h1></body></html>';
+  const r = await runCheck('structured-data-article-blog-posts', [
+    { url: 'https://x.test/', html: plain },
+    { url: 'https://x.test/blog/', html: index },
+    { url: 'https://x.test/blog/page/2/', html: plain },
+    { url: 'https://x.test/blog/tag/hiking/', html: plain },
+  ]);
+  assert.equal(r.status, 'manual', r.detail);
+});
+
+test('article schema: a post with no or incomplete Article schema is still reported', async () => {
+  const full = ld({ '@context': 'https://schema.org', '@type': 'Article', headline: 'H', image: ['https://x.test/a.jpg'], datePublished: '2026-10-15', author: { '@type': 'Person', name: 'A' } });
+  const noAuthor = ld({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: 'H', image: 'https://x.test/a.jpg', datePublished: '2026-10-15' });
+  const r = await runCheck('structured-data-article-blog-posts', [
+    { url: 'https://x.test/', html: '<html><body></body></html>' },
+    { url: 'https://x.test/blog/', html: `<html><head>${ld({ '@type': 'CollectionPage' })}</head><body></body></html>` },
+    { url: 'https://x.test/blog/good-post/', html: `<html><head>${full}</head><body></body></html>` },
+    { url: 'https://x.test/blog/no-author/', html: `<html><head>${noAuthor}</head><body></body></html>` },
+    { url: 'https://x.test/news/no-schema', html: '<html><body><h1>Post</h1></body></html>' },
+  ]);
+  assert.equal(r.status, 'warn');
+  assert.match(r.detail, /^2\/3 article page/);
+  assert.match(r.evidence, /no-author\/ \(missing author\)/);
+  assert.match(r.evidence, /no-schema \(no Article schema\)/);
+  assert.doesNotMatch(r.evidence, /x\.test\/blog\/ /);
+});
+
 // ------------------------------------------------------------------ the share card
 test('share card: shows the site, the score and the eight crawl checks', async () => {
   const { renderCard } = await import('../lib/card.mjs');

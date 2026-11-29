@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SEO Launch Kit auditor, bundled from ./audit by scripts/build-plugin.mjs. Do not edit.
-// source-hash: 806fd092dac44405
+// source-hash: 689d5349c371306d
 import { createRequire as __seoKitCreateRequire } from 'node:module';
 const require = __seoKitCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -7934,9 +7934,10 @@ ${ctx.assetCache.cacheControl || "(no cache-control)"}`);
     return has2 ? warn("rel=next/prev present \u2014 harmless, but Google ignores it for indexing. Do not rely on it.") : pass("No rel=next/prev relied upon.");
   },
   "antipatterns-no-hidden-text-keyword-stuffing": (ctx) => {
-    const hidden = (ctx.homepage.html.match(/style=["'][^"']*(display:\s*none|visibility:\s*hidden|font-size:\s*0|text-indent:\s*-?\d{3,})/gi) || []).length;
-    if (hidden > 3) return warn(`${hidden} inline-hidden elements found \u2014 verify none hide keyword-stuffed text.`);
-    return pass("No obvious hidden-text/keyword-stuffing patterns.");
+    const hidden = inlineHiddenText(ctx.homepage.root);
+    const shown = hidden.map(({ tag, text }) => `<${tag}> "${text.length > 80 ? `${text.slice(0, 80)}\u2026` : text}"`);
+    if (hidden.length > 3) return warn(`${hidden.length} elements with text are hidden by an inline style \u2014 verify none hide keyword-stuffed text.`, list(shown, 10));
+    return pass("No obvious hidden-text/keyword-stuffing patterns.", shown.length ? list(shown, 10) : void 0);
   }
 };
 Object.assign(CHECKS, {
@@ -8068,11 +8069,11 @@ Object.assign(CHECKS, {
     return pass("Build assets are minified.");
   },
   "structured-data-article-blog-posts": (ctx) => {
-    const articles = htmlPages(ctx).filter((p) => hasSchemaType(p.root, "Article") || hasSchemaType(p.root, "BlogPosting") || /\/(blog|article|post|news)\//i.test(p.url));
+    const articles = htmlPages(ctx).filter((p) => jsonLdNodes(p.root).some(isArticleNode) || ARTICLE_URL.test(pathOf(p.url)) && !isListingPage(p));
     if (!articles.length) return manual("No article/blog pages sampled.");
     const bad = [];
     for (const p of articles) {
-      const node = jsonLdNodes(p.root).find((n) => /article|blogposting/i.test([].concat(n["@type"] || []).join(",")));
+      const node = jsonLdNodes(p.root).find(isArticleNode);
       if (!node) {
         bad.push(`${p.url} (no Article schema)`);
         continue;
@@ -8091,6 +8092,37 @@ Object.assign(CHECKS, {
     return pass("Article authors are typed as Person (where present).");
   }
 });
+var HIDING_STYLE = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?\s*(?:!important\s*)?(?:;|$)|text-indent\s*:\s*-\d{3,})/i;
+var NOT_PAGE_TEXT = /* @__PURE__ */ new Set(["noscript", "iframe", "svg", "template", "script", "style"]);
+function inlineHiddenText(root) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const el of root.querySelectorAll("[style]")) {
+    if (!HIDING_STYLE.test(el.getAttribute("style") || "")) continue;
+    let skip2 = false;
+    for (let a = el; a && a.tagName; a = a.parentNode) {
+      if (NOT_PAGE_TEXT.has(a.tagName.toLowerCase()) || a !== el && seen.has(a)) {
+        skip2 = true;
+        break;
+      }
+    }
+    if (skip2) continue;
+    const text = el.text.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    seen.add(el);
+    out.push({ tag: el.tagName.toLowerCase(), text });
+  }
+  return out;
+}
+var LISTING_TYPES = /^(blog|collectionpage|itemlist|searchresultspage)$/i;
+var ARTICLE_URL = /\/(?:blog|articles?|posts?|news)\/[^/?#]+/i;
+var LISTING_URL = /\/(?:blog|articles?|posts?|news)\/(?:page|category|categories|tags?|authors?)(?:\/|$)/i;
+function isListingPage(p) {
+  if (LISTING_URL.test(pathOf(p.url))) return true;
+  return jsonLdNodes(p.root).some((n) => [].concat(n?.["@type"] || []).some((t) => LISTING_TYPES.test(String(t))));
+}
+var ARTICLE_TYPE = /^(article|blogposting|newsarticle|techarticle|report|scholarlyarticle)$/i;
+var isArticleNode = (n) => [].concat(n?.["@type"] || []).some((t) => ARTICLE_TYPE.test(String(t)));
 function slugCheck(ctx) {
   const bad = ctx.pages.map((p) => {
     try {
