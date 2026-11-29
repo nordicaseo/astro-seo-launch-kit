@@ -1,7 +1,7 @@
 {
   "name": "seo-launch-kit",
   "displayName": "SEO Launch Kit",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Find out if Google and AI assistants can read your site, then fix it. Audits a live URL: content that needs JavaScript, blocked crawlers, noindex, the sitemap, duplicate versions, metadata and more.",
   "author": {
     "name": "Maark",
