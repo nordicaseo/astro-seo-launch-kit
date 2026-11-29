@@ -428,8 +428,21 @@ export const CHECKS = {
     return pass('The first image is eager with fetchpriority="high".');
   },
   'performance-lcp-preload-link': (ctx) => {
-    const pl = linkRel(ctx.homepage.root, 'preload').find((l) => (l.getAttribute('as') || '') === 'image');
-    return pl ? pass('An image is preloaded in <head>.', pl.getAttribute('href')) : warn('No <link rel="preload" as="image"> for the LCP image (recommended if the hero is an image).');
+    const root = ctx.homepage.root;
+    const pl = linkRel(root, 'preload').find((l) => (l.getAttribute('as') || '') === 'image');
+    if (pl) return pass('An image is preloaded in <head>.', pl.getAttribute('href') || pl.getAttribute('imagesrcset'));
+    // Lighthouse knows whether the LCP element is an image and whether it is found early.
+    const lh = ctx.psi?.lab?.lcpDiscovery;
+    if (lh && lh.score !== null) {
+      return lh.score >= 0.9
+        ? pass('Lighthouse: the LCP element is found early; no preload is needed.')
+        : warn('Lighthouse: the LCP image is found late. Preload it with <link rel="preload" as="image" fetchpriority="high">.');
+    }
+    // No image in the HTML: the LCP element is most likely text, which needs no preload.
+    const hasImage = images(root).length || root.querySelector('picture, svg image, video[poster]')
+      || /url\(\s*['"]?[^'")\s]+\.(?:avif|webp|jpe?g|png|gif)/i.test(ctx.homepage.html);
+    if (!hasImage) return manual('No image in the homepage HTML, so the largest element is likely text and needs no preload. A hero set as a CSS background in a stylesheet does not show here: PageSpeed Insights names the LCP element.');
+    return warn('No <link rel="preload" as="image"> for the LCP image (recommended if the hero is an image).');
   },
   'performance-third-party-scripts-deferred': (ctx) => {
     const ext = ctx.homepage.root.querySelectorAll('script[src]').filter((s) => { try { return new URL(abs(s.getAttribute('src'), ctx.homepage.url)).origin !== ctx.origin; } catch { return false; } });
@@ -686,7 +699,8 @@ export const CHECKS = {
   'trust-about-contact-pages-present': (ctx) => {
     const links = ctx.homepage.root.querySelectorAll('a[href]');
     const about = links.find((a) => /about/i.test(a.getAttribute('href') || '') || /about/i.test(a.text));
-    const contact = links.find((a) => /contact/i.test(a.getAttribute('href') || '') || /contact/i.test(a.text));
+    // A mailto: or tel: link is a working contact method, also without the word "contact".
+    const contact = links.find((a) => /contact|^\s*(mailto|tel):/i.test(a.getAttribute('href') || '') || /contact/i.test(a.text));
     const miss = [];
     if (!about) miss.push('About');
     if (!contact) miss.push('Contact');

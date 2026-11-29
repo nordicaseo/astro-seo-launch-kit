@@ -851,7 +851,8 @@
       "sources": [
         "https://www.engagecoders.com/google-retires-7-structured-data-features-to-streamline-search-results/",
         "https://developers.google.com/search/blog/2024/10/sitelinks-search-box"
-      ]
+      ],
+      "fix_plain": "Search the built HTML for rich-result types Google has retired: HowTo, and FAQPage for most sites. The markup does no harm, but it no longer gets a rich result. Keep it only where it matches visible content, or remove it to save page weight. Check each type you use against Google's list of supported structured data."
     },
     {
       "id": "crawlability-pagination-crawlable-urls",
@@ -1112,7 +1113,8 @@
       "sources": [
         "https://evilmartians.com/chronicles/how-to-favicon-in-2021-six-files-that-fit-most-needs",
         "https://rodneylab.com/astro-js-favicon/"
-      ]
+      ],
+      "fix_plain": "Serve /favicon.ico (16 and 32 px), an SVG or 32 px PNG icon, and a 180 px /apple-touch-icon.png with no transparency. Link them in the <head> of every page: `<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"32x32\">`, `<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">`, `<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">`."
     },
     {
       "id": "metadata-meta-description",
@@ -1188,7 +1190,8 @@
       "sources": [
         "https://knaap.dev/posts/dynamic-og-images-with-any-static-site-generator/",
         "https://astro-paper.pages.dev/posts/dynamic-og-image-generation-in-astropaper-blog-posts/"
-      ]
+      ],
+      "fix_plain": "Give each page its own og:image at 1200×630: the page's main photo, or a picture made at build time with the page title on it (for example with Satori / @vercel/og, or an HTML template rendered to PNG). Set `og:image`, `og:image:width` and `og:image:height` on each page, and keep the site image only as the fallback."
     },
     {
       "id": "metadata-single-h1-heading-hierarchy",
@@ -1225,7 +1228,8 @@
       "sources": [
         "https://searchengineland.com/google-changed-76-of-title-tags-in-q1-2025-heres-what-that-means-454847",
         "https://zyppy.com/title-tags/meta-title-tag-length/"
-      ]
+      ],
+      "fix_plain": "Keep each title near 50 to 60 characters: the words that matter first, one brand suffix (` | Brand`) at the end. Google cuts titles at about 600 pixels, so a long title loses its end, often the brand. Build titles in one shared head template so every page follows the same pattern."
     },
     {
       "id": "metadata-web-app-manifest",
@@ -1298,7 +1302,8 @@
       "sources": [
         "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/theme-color",
         "https://css-tricks.com/meta-theme-color-and-trickery/"
-      ]
+      ],
+      "fix_plain": "Add `<meta name=\"theme-color\" content=\"#…\">` to the <head> of every page, in the color of your header or background. For light and dark modes, use two tags with `media=\"(prefers-color-scheme: light)\"` and `media=\"(prefers-color-scheme: dark)\"`."
     },
     {
       "id": "structured-data-product-content-match",
@@ -1353,7 +1358,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/structured-data/article",
         "https://docs.astro.build/en/guides/upgrade-to/v5/"
-      ]
+      ],
+      "fix_plain": "In the Article schema, name a real person: `\"author\": {\"@type\": \"Person\", \"name\": \"…\", \"url\": \"https://your-site/authors/…\", \"sameAs\": [\"https://…\"]}`. Make that author page exist and link it from the article. An Organization as author is valid, but a named person shows readers and search engines who stands behind the content."
     },
     {
       "id": "structured-data-article-blog-posts",
@@ -1408,7 +1414,8 @@
       "sources": [
         "https://developers.google.com/search/docs/appearance/structured-data/faqpage",
         "https://www.engagecoders.com/google-retires-7-structured-data-features-to-streamline-search-results/"
-      ]
+      ],
+      "fix_plain": "Do not add new FAQPage or HowTo markup to get a search result feature: Google shows FAQ results only for a few authoritative government and health sites, and no HowTo results. Existing markup does no harm and may stay if it matches visible content, or go to save page weight."
     },
     {
       "id": "structured-data-localbusiness-schema",
@@ -1785,7 +1792,8 @@
         "https://docs.astro.build/en/reference/experimental-flags/fonts/",
         "https://web.dev/articles/optimize-cls",
         "https://astro.build/blog/astro-6/"
-      ]
+      ],
+      "fix_plain": "Serve the font files from your own domain: download the WOFF2 files (most Google Fonts use the Open Font License, which allows this), declare them with `@font-face` and `font-display: swap`, and keep only the subsets you use (for example latin and latin-ext). Preload the one or two fonts the first screen uses with `<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin>`, then remove the fonts.googleapis.com link."
     },
     {
       "id": "performance-http2-http3-enabled",
@@ -1824,7 +1832,8 @@
         "https://web.dev/articles/preload-responsive-images",
         "https://www.pagespeedfix.com/blog/astro-image-optimization/",
         "https://developer.mozilla.org/en-US/blog/fix-image-lcp/"
-      ]
+      ],
+      "fix_plain": "If the largest element on the first screen is an image, put it in the HTML as a normal `<img>` and preload it: `<link rel=\"preload\" as=\"image\" href=\"…\" fetchpriority=\"high\">` (add `imagesrcset` and `imagesizes` when the image has a srcset). Preload a CSS background hero the same way. If the largest element is text, no image preload is needed; PageSpeed Insights names the LCP element."
     },
     {
       "id": "performance-no-render-blocking-resources",
@@ -1882,7 +1891,8 @@
       "sources": [
         "https://www.debugbear.com/blog/resource-hints-rel-preload-prefetch-preconnect",
         "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preconnect"
-      ]
+      ],
+      "fix_plain": "For each third-party origin that loads early (fonts, analytics, a CDN), add `<link rel=\"preconnect\" href=\"https://that-origin\">` to the <head>; add `crossorigin` for font origins. Use `dns-prefetch` for origins that load later. Keep to about 6 hints. Self-hosting the file removes the extra connection altogether."
     },
     {
       "id": "performance-third-party-scripts-deferred",
@@ -2630,7 +2640,8 @@
         "https://www.rankability.com/ranking-factors/google/redirect-chains/",
         "https://vercel.com/docs/routing/redirects",
         "https://developers.cloudflare.com/pages/configuration/redirects/"
-      ]
+      ],
+      "fix_plain": "Point each redirect straight at the final URL, with the final protocol, host and slash form, and check that the target is not itself redirected. Host and CDN rules (http to https, www to the bare domain) often stack into two hops; one rule that sends each variant to the final URL fixes it. Some hosts always switch to https first; then the second hop must be the last."
     },
     {
       "id": "urls-no-session-tokens",
@@ -2872,7 +2883,8 @@
       "sources": [
         "https://www.w3.org/WAI/test-evaluate/easy-checks/skip-link/",
         "https://www.accessibilitychecker.org/wcag-guides/ensure-all-skip-links-have-a-focusable-target/"
-      ]
+      ],
+      "fix_plain": "Make the first focusable element of every page a link to the main content: `<a href=\"#main\" class=\"skip-link\">Skip to content</a>`, and give `<main>` the id `main`. Keep it off-screen until it has focus (`.skip-link{position:absolute;left:-9999px}` `.skip-link:focus{left:1rem}`). Do not use display:none: a hidden link cannot get focus."
     },
     {
       "id": "accessibility-viewport-allows-zoom",
@@ -3092,7 +3104,8 @@
       "sources": [
         "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/",
         "https://a11y-guidelines.orange.com/en/articles/landmarks/"
-      ]
+      ],
+      "fix_plain": "Wrap each part of the page in its HTML element: `<header>`, a `<nav>` for each menu (with `aria-label` when there is more than one), one `<main>`, and `<footer>`. A menu built from `<div>` elements is not a landmark, so screen-reader users cannot jump to it."
     },
     {
       "id": "accessibility-tap-target-size",
@@ -3680,7 +3693,8 @@
       "sources": [
         "https://magcloudsolutions.com/2026/01/15/e-e-a-t-explained-how-to-build-trust-and-authority-for-seo-2026-guide/",
         "https://hyfweb.com/e-e-a-t-seo-in-2026-to-build-trust-signals-that-rank/"
-      ]
+      ],
+      "fix_plain": "Have an About page that names the people behind the site and what they know, and a way to reach them: a Contact page with an email address or form, or the address in the footer. Link both from the menu or the footer on every page."
     },
     {
       "id": "trust-author-bio-pages-present",

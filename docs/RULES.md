@@ -945,6 +945,10 @@ Populate image entries via the `serialize()` hook in astro.config.mjs, returning
 
 Audit `dist/` for deprecated type names and maintain an allowlist of currently supported types. `schema-dts` helps but may lag Google's deprecations — treat it as a dev aid, not a complete policy check.
 
+**Fix (any stack).**
+
+Search the built HTML for rich-result types Google has retired: HowTo, and FAQPage for most sites. The markup does no harm, but it no longer gets a rich result. Keep it only where it matches visible content, or remove it to save page weight. Check each type you use against Google's list of supported structured data.
+
 **How to verify.** For every ld+json block (including nested @type), assert none match the hard-deprecated list (HowTo, BookAction, ClaimReview, CourseInstance, EmployerAggregateRating, LearningResource, SpecialAnnouncement, Vehicle); flag FAQPage and SearchAction-on-WebSite as informational warnings.
 
 **Common mistakes.** Copying an older Astro SEO template with HowTo/FAQPage; a generic schema library that still ships deprecated types.
@@ -1257,6 +1261,10 @@ In BaseHead.astro: `<meta name="viewport" content="width=device-width, initial-s
 
 Put favicon.ico, favicon.svg, favicon-32x32.png, apple-touch-icon.png in public/ (copied verbatim to dist root). In BaseHead.astro add `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />`, `<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />`, `<link rel="icon" href="/favicon.ico" sizes="32x32" />`, `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />`. Use the astro-favicons integration to generate all sizes from one source image.
 
+**Fix (any stack).**
+
+Serve /favicon.ico (16 and 32 px), an SVG or 32 px PNG icon, and a 180 px /apple-touch-icon.png with no transparency. Link them in the <head> of every page: `<link rel="icon" href="/favicon.ico" sizes="32x32">`, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`, `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`.
+
 **Cloudflare / Vercel.** Both Cloudflare Pages and Vercel serve public/ at root automatically. Cloudflare Pages applies long-lived cache headers - rename icon files (or set must-revalidate) when changing them.
 
 **How to verify.** GET /favicon.ico -> 200 (image/x-icon); GET /favicon.svg -> 200 (image/svg+xml); GET the 32x32 PNG -> 200 (image/png); GET /apple-touch-icon.png -> 200 (image/png), dimensions 180x180. Parse <head> and assert all four link tags present. Audit with realfavicongenerator.net/favicon_checker.
@@ -1351,6 +1359,10 @@ Add `<meta name="twitter:card" content="summary_large_image">` to the <head>.
 
 Create a prerendered Astro endpoint, e.g. src/pages/og/[slug].png.ts with `export const prerender = true`, using @vercel/og (Satori) or astro-og-canvas to render to PNG at build time; reference it per page as `<meta property="og:image" content={new URL(`/og/${slug}.png`, Astro.site).href} />` plus og:image:width/height.
 
+**Fix (any stack).**
+
+Give each page its own og:image at 1200×630: the page's main photo, or a picture made at build time with the page title on it (for example with Satori / @vercel/og, or an HTML template rendered to PNG). Set `og:image`, `og:image:width` and `og:image:height` on each page, and keep the site image only as the fallback.
+
 **Cloudflare / Vercel.** Cloudflare Pages SSR runs @vercel/og in the Worker (128 MB limit; prefer prerendered output). Vercel supports @vercel/og natively in Edge Functions.
 
 **How to verify.** For sample pages, extract og:image from HTML, GET it, and assert status 200, Content-Type image/png|jpeg, size > ~5 KB, and that the path is page-specific (not one shared /og.png). Confirm distinct cards in the X Card Validator and Facebook Sharing Debugger.
@@ -1396,6 +1408,10 @@ Use exactly one <h1> per page for the main heading, then <h2> and <h3> in order.
 **Fix (Astro).**
 
 In BaseHead.astro: `<title>{title} | {SITE_NAME}</title>` (SITE_NAME from src/config.ts), with a flag for the home-page format. Add a build-time `astro:build:done` warning when title length < 30 or > 65, or when a non-home title doesn't end with the configured ` | Brand` / ` - Brand` suffix.
+
+**Fix (any stack).**
+
+Keep each title near 50 to 60 characters: the words that matter first, one brand suffix (` | Brand`) at the end. Google cuts titles at about 600 pixels, so a long title loses its end, often the brand. Build titles in one shared head template so every page follows the same pattern.
 
 **How to verify.** Parse each dist title, strip entities, and flag length < 30 or > 65; assert non-home titles match /[|\-] BrandName$/. Confirm no truncation in totheweb.com's title/description pixel tool.
 
@@ -1481,6 +1497,10 @@ Add vite-plugin-pwa in astro.config.mjs (VitePWA with registerType:'autoUpdate',
 
 In BaseHead.astro: `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />` and `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />`, matching each mode's background and the manifest theme_color.
 
+**Fix (any stack).**
+
+Add `<meta name="theme-color" content="#…">` to the <head> of every page, in the color of your header or background. For light and dark modes, use two tags with `media="(prefers-color-scheme: light)"` and `media="(prefers-color-scheme: dark)"`.
+
 **How to verify.** Assert meta[name="theme-color"] exists with a valid hex/rgb value; if two are declared, assert both carry a media attribute. Verify the address bar tint on Android Chrome.
 
 **Common mistakes.** Using a CSS variable like var(--color) (must be a literal); omitting the tag entirely; theme-color not matching the manifest.
@@ -1547,6 +1567,10 @@ Always serialize objects with `<script type="application/ld+json" set:html={JSON
 
 Define authors as a content collection in src/content/authors/. In the article schema (Astro v5 uses `id`, not `slug`, for collection entries): `author:{ '@type':'Person', name: author.name, url: new URL(`/authors/${author.id}`, Astro.site).toString(), sameAs: author.sameAs }`. Ensure the bio page at that url is built and linked from the article.
 
+**Fix (any stack).**
+
+In the Article schema, name a real person: `"author": {"@type": "Person", "name": "…", "url": "https://your-site/authors/…", "sameAs": ["https://…"]}`. Make that author page exist and link it from the article. An Organization as author is valid, but a named person shows readers and search engines who stands behind the content.
+
 **How to verify.** Parse Article ld+json; assert author['@type'] === 'Person' and author.name is non-empty and does not match title patterns (Dr., CEO, Editor, '|', 'posted by'). If author.url present, GET it and assert 200. Warn (not error) if neither url nor sameAs is present.
 
 **Common mistakes.** author set to @type Organization for human-written content; author.name = 'Jane Smith, CEO of Acme'; author.url pointing at the homepage; orphaned bio pages; using `slug` instead of `id` in Astro v5 collections.
@@ -1610,6 +1634,10 @@ Generate breadcrumbs in the layout from `Astro.site` + `Astro.url.pathname` so U
 **Fix (Astro).**
 
 Do not add new FAQPage/HowTo implementations for SERP enhancement. Existing markup may be left (no penalty) or removed to reduce page weight. Remove HowTo schema if present.
+
+**Fix (any stack).**
+
+Do not add new FAQPage or HowTo markup to get a search result feature: Google shows FAQ results only for a few authoritative government and health sites, and no HowTo results. Existing markup does no harm and may stay if it matches visible content, or go to save page weight.
 
 **How to verify.** Detect FAQPage, HowTo, or the June 2025 retired types in ld+json and emit an informational warning (not a blocking error) noting no rich result will be generated.
 
@@ -2051,6 +2079,10 @@ No Astro config — handled at the CDN/platform layer. On Cloudflare free plan t
 
 Use Astro's Fonts API (experimental experimental.fonts in v5.7+ / stable in Astro 6): configure a provider in astro.config.mjs and add <Font cssVariable='--font-inter' preload /> in the layout — it self-hosts, sets font-display, preloads, and auto-computes fallback overrides (optimizedFallbacks). On Astro 5 without the flag, self-host WOFF2 in public/fonts/ with explicit @font-face + preload, and compute size-adjust via the fontaine package or screenspan.net/fallback. Preload at most ~2 fonts to avoid competing with the LCP image.
 
+**Fix (any stack).**
+
+Serve the font files from your own domain: download the WOFF2 files (most Google Fonts use the Open Font License, which allows this), declare them with `@font-face` and `font-display: swap`, and keep only the subsets you use (for example latin and latin-ext). Preload the one or two fonts the first screen uses with `<link rel="preload" as="font" type="font/woff2" crossorigin>`, then remove the fonts.googleapis.com link.
+
 **Cloudflare / Vercel.** Fonts are downloaded at build time into the static asset bundle, so behavior is identical on Cloudflare Pages and Vercel; hashed font files cache immutably under _astro/.
 
 **How to verify.** curl -sL <URL> | grep 'fonts.googleapis' returns nothing; grep 'font-display' shows swap/optional; grep for a font preload link in <head>; @font-face for the system fallback contains size-adjust or ascent-override. In DevTools Network filter by Font and confirm all font requests hit your own domain.
@@ -2094,6 +2126,10 @@ Platform/CDN setting, no Astro config. Confirm the domain negotiates h2 or h3.
 **Fix (Astro).**
 
 Use <Image />/<Picture /> so a native <img src> is emitted at build time. For the preload, call getImage() in the layout <head> and inject <link rel='preload' as='image' href={img.src} imagesrcset={img.srcSet.attribute} imagesizes='100vw' fetchpriority='high' />. Note: priority={true} does NOT auto-inject a preload link — add it manually. Never set the LCP via CSS background-image or a JS-driven first carousel slide unless its URL is also preloaded.
+
+**Fix (any stack).**
+
+If the largest element on the first screen is an image, put it in the HTML as a normal `<img>` and preload it: `<link rel="preload" as="image" href="…" fetchpriority="high">` (add `imagesrcset` and `imagesizes` when the image has a srcset). Preload a CSS background hero the same way. If the largest element is text, no image preload is needed; PageSpeed Insights names the LCP element.
 
 **Cloudflare / Vercel.** Cloudflare Pages static: preload href is a hashed /_astro/ URL. Vercel: href may be /_vercel/image?url=...&w=...&q=... — verify it matches what the <img> actually loads.
 
@@ -2160,6 +2196,10 @@ Rely on Vite tree-shaking; use named imports (import { debounce } from 'lodash-e
 **Fix (Astro).**
 
 Add hints in Layout.astro <head>, e.g. <link rel='preconnect' href='https://your-cdn.example.com' /> (add crossorigin for font origins). Astro's Fonts API generates font preconnects automatically. Keep the total under ~6.
+
+**Fix (any stack).**
+
+For each third-party origin that loads early (fonts, analytics, a CDN), add `<link rel="preconnect" href="https://that-origin">` to the <head>; add `crossorigin` for font origins. Use `dns-prefetch` for origins that load later. Keep to about 6 hints. Self-hosting the file removes the extra connection altogether.
 
 **Cloudflare / Vercel.** No platform difference.
 
@@ -3035,6 +3075,10 @@ With prefixDefaultLocale:false (default), the default locale serves at /about an
 
 When adding a redirect in astro.config redirects, _redirects, or vercel.json, point each source directly at the final URL and confirm the destination is not itself a redirect source. Neither platform flattens chains automatically.
 
+**Fix (any stack).**
+
+Point each redirect straight at the final URL, with the final protocol, host and slash form, and check that the target is not itself redirected. Host and CDN rules (http to https, www to the bare domain) often stack into two hops; one rule that sends each variant to the final URL fixes it. Some hosts always switch to https first; then the second hop must be the last.
+
 **Cloudflare / Vercel.** Cloudflare _redirects and Vercel vercel.json both process rules without collapsing chains.
 
 **How to verify.** For each redirect source: `curl -L --max-redirs 10 -w '%{num_redirects}' -o /dev/null https://example.com/old` -> assert num_redirects == 1 (a single 3xx then 200).
@@ -3319,6 +3363,10 @@ Give every <img> an alt attribute: a short description for content images, and a
 
 Immediately after <body> in the base layout: <a href="#main-content" class="skip-link">Skip to main content</a>, and <main id="main-content" tabindex="-1">. CSS: .skip-link{position:absolute;left:-9999px} .skip-link:focus{left:0}. Do not hide it with display:none (that makes it unfocusable).
 
+**Fix (any stack).**
+
+Make the first focusable element of every page a link to the main content: `<a href="#main" class="skip-link">Skip to content</a>`, and give `<main>` the id `main`. Keep it off-screen until it has focus (`.skip-link{position:absolute;left:-9999px}` `.skip-link:focus{left:1rem}`). Do not use display:none: a hidden link cannot get focus.
+
 **Cloudflare / Vercel.** On Cloudflare Pages (Zaraz) or Vercel Analytics, verify injected scripts do not place a focusable element before the skip link.
 
 **How to verify.** Parse HTML and assert the first focusable element is an <a> whose href starts with '#' and whose text contains 'skip', and that the target id exists. Full verification needs a Playwright/Puppeteer Tab-press to confirm it becomes visible and that focus lands on <main>.
@@ -3568,6 +3616,10 @@ Use a Layout that accepts a title prop: <title>{title} | My Site</title>. Map co
 **Fix (Astro).**
 
 Base layout: <header>...</header><main><slot /></main><footer>...</footer>. Label multiple navs: <nav aria-label="Main">, <nav aria-label="Breadcrumb">, <nav aria-label="Footer">. Do not add redundant role="banner"/role="main" on semantic elements; their implicit roles suffice.
+
+**Fix (any stack).**
+
+Wrap each part of the page in its HTML element: `<header>`, a `<nav>` for each menu (with `aria-label` when there is more than one), one `<main>`, and `<footer>`. A menu built from `<div>` elements is not a landmark, so screen-reader users cannot jump to it.
 
 **How to verify.** Parse HTML; assert presence of header/nav/main/footer (or equivalent roles), exactly one <main>, and that every <nav> beyond the first has a unique aria-label. axe-core landmark-one-main, region, and landmark-unique partially cover this; confirm with a screen reader landmark list.
 
@@ -4234,6 +4286,10 @@ Install @astrojs/sitemap and set site in astro.config.mjs: defineConfig({ site:'
 **Fix (Astro).**
 
 Create src/pages/about.astro with named individuals, photos (Astro <Image /> with alt text), roles, and Person schema; create src/pages/contact.astro with a mailto: fallback plus a form wired to a serverless/third-party handler (Astro static output cannot process forms). Link both from header nav and/or footer.
+
+**Fix (any stack).**
+
+Have an About page that names the people behind the site and what they know, and a way to reach them: a Contact page with an email address or form, or the address in the footer. Link both from the menu or the footer on every page.
 
 **Cloudflare / Vercel.** Form handling: Cloudflare Workers (CF Pages) or Vercel Functions; both also support Formspree/Web3Forms for static forms.
 

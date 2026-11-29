@@ -277,6 +277,23 @@ test('article schema: a post with no or incomplete Article schema is still repor
   assert.doesNotMatch(r.evidence, /x\.test\/blog\/ /);
 });
 
+test('LCP preload: a page with no image is not told to preload one', async () => {
+  const text = await runCheck('performance-lcp-preload-link', [{ url: 'https://x.test/', html: '<html><head><link rel="stylesheet" href="/s.css"></head><body><main><h1>Best tools, compared</h1><p>Text.</p></main></body></html>' }]);
+  assert.equal(text.status, 'manual', text.detail);
+  const img = await runCheck('performance-lcp-preload-link', [{ url: 'https://x.test/', html: '<html><body><img src="/hero.webp" alt="" width="1200" height="600"></body></html>' }]);
+  assert.equal(img.status, 'warn');
+  const bg = await runCheck('performance-lcp-preload-link', [{ url: 'https://x.test/', html: '<html><body><div style="background:url(/hero.jpg)"></div></body></html>' }]);
+  assert.equal(bg.status, 'warn');
+});
+
+test('contact: a mailto link in the footer counts as a contact method', async () => {
+  const r = await runCheck('trust-about-contact-pages-present', [{ url: 'https://x.test/', html: '<html><body><a href="/about/">About</a><footer><a href="mailto:hello@x.test">hello@x.test</a></footer></body></html>' }]);
+  assert.equal(r.status, 'pass', r.detail);
+  const none = await runCheck('trust-about-contact-pages-present', [{ url: 'https://x.test/', html: '<html><body><a href="/about/">About</a><a href="/privacy/">Privacy</a></body></html>' }]);
+  assert.equal(none.status, 'warn');
+  assert.match(none.detail, /Contact/);
+});
+
 // ------------------------------------------------------------------ the share card
 test('share card: shows the site, the score and the eight crawl checks', async () => {
   const { renderCard } = await import('../lib/card.mjs');
