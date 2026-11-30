@@ -169,6 +169,41 @@ test('a sitemap that lists another host fails', async () => {
   assert.ok(site.hits.every((h) => !h.path.includes('example.invalid')));
 });
 
+// ------------------------------------------------------------------ sitemap files listed as pages
+const NESTED = 'crawlability-sitemap-files-listed-in-sitemapindex';
+
+test('a /sitemap.xml that lists sitemap files as pages is a warning when robots.txt names the files', async () => {
+  const { report, r } = await audit('nestedsitemap');
+  assert.equal(r[NESTED].status, 'warn');
+  assert.match(r[NESTED].detail, /sitemap\.xml is a <urlset>/);
+  assert.match(r[NESTED].detail, /robots\.txt names/);
+  assert.match(r[NESTED].evidence, /pages-sitemap\.xml/);
+  assert.match(r[NESTED].evidence, /news-sitemap\.xml/);
+  // Both Sitemap lines of robots.txt are read, and no sitemap file counts as a page.
+  assert.equal(report.meta.sitemapUrls, 8);
+  assert.equal(r['crawlability-sitemap-present-and-served'].status, 'pass');
+  assert.equal(r['crawlability-sitemap-only-indexable-canonical-urls'].status, 'pass');
+});
+
+test('a /sitemap.xml that lists sitemap files as pages fails when nothing else names the files', async () => {
+  const { report, r } = await audit('nestedsitemaponly');
+  assert.equal(r[NESTED].status, 'fail');
+  assert.match(r[NESTED].detail, /robots\.txt does not name/);
+  assert.ok(report.topIssues.some((i) => i.id === NESTED));
+  // The reader follows the listed files to the real pages.
+  assert.equal(report.meta.sitemapUrls, 8);
+  assert.equal(report.meta.sitemapUrlsChecked, 8);
+  assert.equal(r['crawlability-sitemap-only-indexable-canonical-urls'].status, 'pass');
+});
+
+test('a correct sitemap index and a plain sitemap do not trigger the sitemap-files rule', async () => {
+  const index = await audit('sitemapindex');
+  assert.equal(index.r[NESTED].status, 'pass');
+  assert.equal(index.report.meta.sitemapUrls, 8);
+  const plain = await audit('clean');
+  assert.equal(plain.r[NESTED].status, 'pass');
+});
+
 // ------------------------------------------------------------------ duplicate versions of the site
 test('clean site: the other addresses do not serve a copy', async () => {
   const { r } = await audit('clean');
@@ -361,7 +396,7 @@ test('plugin: the bundle runs with no node_modules next to it', async () => {
         (err, stdout, stderr) => (err ? reject(new Error(String(stderr || err))) : resolve(stdout)));
     });
     assert.match(out, /\d+\/100/);
-    assert.match(out, /213 checks/);
+    assert.match(out, /214 checks/);
   } finally {
     await site.close();
   }

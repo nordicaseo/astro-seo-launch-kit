@@ -1,6 +1,6 @@
 # 🚀 SEO Launch Kit
 
-**Find out if Google and AI assistants can read your site, and make it launch-perfect for SEO: an automated auditor, a 213-point checklist, a login dashboard, and a Claude skill, all from one source of truth.**
+**Find out if Google and AI assistants can read your site, and make it launch-perfect for SEO: an automated auditor, a 214-point checklist, a login dashboard, and a Claude skill, all from one source of truth.**
 
 The auditor works on **any live site**. It detects the stack (Astro, Next.js, a Vite/React app, an AI app builder, WordPress…) and shows fixes that fit it. See [Any site: can Google and AI assistants read it?](#any-site-can-google-and-ai-assistants-read-it)
 
@@ -18,14 +18,14 @@ You finish a site, deploy it… and quietly ship it with a broken canonical, a `
 
 | Piece | What it does |
 |---|---|
-| 📋 **[`CHECKLIST.md`](./CHECKLIST.md)** | The scannable 213-point launch checklist, grouped & severity-tiered. |
+| 📋 **[`CHECKLIST.md`](./CHECKLIST.md)** | The scannable 214-point launch checklist, grouped & severity-tiered. |
 | 📚 **[`docs/RULES.md`](./docs/RULES.md)** | The full reference — *why* each rule matters + the exact Astro fix. |
-| 🤖 **[`audit/`](./audit/)** | A zero-config CLI that crawls a live URL and auto-verifies **128 checks**. |
+| 🤖 **[`audit/`](./audit/)** | A zero-config CLI that crawls a live URL and auto-verifies **129 checks**. |
 | 🖥️ **[`dashboard/`](./dashboard/)** | A small login dashboard that runs the audit in the browser, with pass/fail. |
 | 🧠 **[`.claude/skills/seo-launch-audit/`](./.claude/skills/seo-launch-audit/SKILL.md)** | A Claude skill so an AI agent can run the whole checklist and fix your code. |
 | 🗃️ **[`seo-rules.json`](./seo-rules.json)** | The machine-readable source of truth — build your own tooling on it. |
 
-**213 rules** across 11 areas · **49 critical** · 100 high · 49 medium · 15 low · **190 automatable** · 19 Astro-only.
+**214 rules** across 11 areas · **49 critical** · 101 high · 49 medium · 15 low · **191 automatable** · 19 Astro-only.
 
 <sub>Foundations · Crawlability · Metadata & Social · Structured Data · Performance & Core Web Vitals · Images · URLs/Redirects/i18n · Accessibility · Platform & Deployment · Analytics/Monitoring/Trust · Anti-Patterns</sub>
 
@@ -62,7 +62,7 @@ Fix these first (2)
       2 of 76 sitemap URLs checked cannot be indexed as listed: 2 canonical points to another URL.
 
 ────────────────────────────────────────────────────────
-  90/100   74 pass  3 fail  15 warn  98 manual  20 skip   (213 checks)
+  90/100   74 pass  3 fail  15 warn  98 manual  20 skip   (214 checks)
 ────────────────────────────────────────────────────────
 ```
 
@@ -222,7 +222,7 @@ So `seo-rules.json` is the only thing to edit when rules change. The plugin's bu
 
 ```
 astro-seo-launch-kit/
-├── seo-rules.json              # ← source of truth (213 rules)
+├── seo-rules.json              # ← source of truth (214 rules)
 ├── CHECKLIST.md                # generated: scannable checklist
 ├── docs/RULES.md               # generated: full reference
 ├── scripts/build-checklist.mjs # generator

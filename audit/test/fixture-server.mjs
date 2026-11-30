@@ -34,7 +34,19 @@ const ROBOTS = {
   botblock: (base) => `User-agent: Googlebot\nDisallow: /\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: PerplexityBot\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`,
   // Only the model-training crawlers are blocked: a valid choice.
   trainingonly: (base) => `User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`,
+  // robots.txt names the two real sitemap files, not /sitemap.xml.
+  nestedsitemap: (base) => `User-agent: *\nAllow: /\n\nSitemap: ${base}/pages-sitemap.xml\nSitemap: ${base}/news-sitemap.xml\n`,
 };
+
+// The two real sitemap files of the `nestedsitemap`, `nestedsitemaponly` and `sitemapindex` sites.
+const SPLIT = { '/pages-sitemap.xml': PATHS.slice(0, 5), '/news-sitemap.xml': PATHS.slice(5) };
+const SPLIT_MODES = ['nestedsitemap', 'nestedsitemaponly', 'sitemapindex'];
+// Wrong: a <urlset> that lists the sitemap files as if they were pages.
+const urlsetOfSitemaps = (base) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(SPLIT).map((f) => `<url>\n<loc>${base}${f}</loc>\n<lastmod>2026-11-30T10:45:15.448Z</lastmod>\n</url>`).join('\n')}\n</urlset>`;
+// Right: a <sitemapindex>.
+const sitemapIndexXml = (base) =>
+  `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(SPLIT).map((f) => `<sitemap><loc>${base}${f}</loc></sitemap>`).join('')}</sitemapindex>`;
 
 /**
  * mode:
@@ -45,6 +57,10 @@ const ROBOTS = {
  *   firewall     the server answers AI crawler user agents with 403
  *   wronghost    the sitemap lists URLs on another host
  *   tempredirect like `clean`, but /index.html redirects to / with a temporary 307
+ *   nestedsitemap      /sitemap.xml is a <urlset> that lists two sitemap files as pages;
+ *                      robots.txt names the two files (the shape of a real site)
+ *   nestedsitemaponly  the same /sitemap.xml, and robots.txt names only /sitemap.xml
+ *   sitemapindex       /sitemap.xml is a correct <sitemapindex> of the two files
  *   images       like `clean`, with a hero in an SVG <image> that is preloaded, lazy
  *                thumbnails sized by a wrapper's aspect-ratio, a 300 KiB image cached
  *                for one day, and an llms.txt with no heading
@@ -66,6 +82,10 @@ export function startSite(mode) {
     }
     if (mode === 'tempredirect' && path === '/index.html') { res.writeHead(307, { location: '/' }); return res.end(); }
     if (path === '/robots.txt') return send(200, 'text/plain', (ROBOTS[mode] || ROBOTS.clean)(base));
+    if (SPLIT_MODES.includes(mode)) {
+      if (SPLIT[path]) return send(200, 'application/xml', sitemapXml(base, SPLIT[path]));
+      if (path === '/sitemap.xml') return send(200, 'application/xml', mode === 'sitemapindex' ? sitemapIndexXml(base) : urlsetOfSitemaps(base));
+    }
     if (path === '/sitemap.xml') return send(200, 'application/xml', sitemapXml(mode === 'wronghost' ? 'https://my-app-preview.example.invalid' : base));
     if (path === '/llms.txt' && mode === 'clean') return send(200, 'text/plain', '# Acme\n\n- [Pricing](/pricing)\n');
     if (path === '/llms.txt' && mode === 'images') return send(200, 'text/plain', 'Acme makes invoices. See /pricing.\n');

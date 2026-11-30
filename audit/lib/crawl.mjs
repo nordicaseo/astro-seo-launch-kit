@@ -12,6 +12,8 @@ import { findBrowser, renderUrl } from './render.mjs';
 import { detectFramework } from './framework.mjs';
 
 const MAX_CHILD_SITEMAPS = 25;
+const MAX_SITEMAP_FILES = 80;
+const MAX_SITEMAP_DEPTH = 3;
 const MAX_SITEMAP_URLS = 50000;
 
 const locRe = /<loc>\s*([^<\s]+)\s*<\/loc>/gi;
@@ -24,40 +26,102 @@ function extractLocs(xml) {
   return out;
 }
 const isSitemapXml = (res) => res.ok && /<(urlset|sitemapindex)[\s>]/i.test(res.body);
+const looksLikeSitemapFile = (u) => { try { return /\.xml$/i.test(new URL(u).pathname); } catch { return false; } };
 
+/**
+ * Read the site's sitemap files and return the page URLs in them.
+ *
+ * Entry files: every `Sitemap:` line of robots.txt; when none of them loads, the
+ * first usual location that does. A <sitemapindex> is followed to its child
+ * files. A <urlset> that lists sitemap files as if they were pages is a fault
+ * (see the check `crawlability-sitemap-files-listed-in-sitemapindex`); the reader
+ * records it in `nested` and still follows those files, so the page URLs are the
+ * real pages and not the sitemap files. /sitemap.xml is the address most tools
+ * read, so it is examined for that fault also when robots.txt names other files.
+ */
 async function loadSitemap(origin, robots) {
-  const candidates = [...new Set([
-    ...(robots?.sitemaps || []).filter((s) => /^https?:\/\//i.test(s)),
-    `${origin}/sitemap-index.xml`,
-    `${origin}/sitemap.xml`,
-    `${origin}/sitemap_index.xml`,
-    `${origin}/sitemap-0.xml`,
-  ])];
-  for (const url of candidates) {
-    const res = await get(url);
-    if (!isSitemapXml(res)) continue;
-    const isIndex = /<sitemapindex[\s>]/i.test(res.body);
-    const locs = extractLocs(res.body);
-    const base = { ok: true, url, status: res.status, contentType: res.headers['content-type'] || '', body: res.body };
-    if (!isIndex) {
-      const urls = [...new Set(locs)].slice(0, MAX_SITEMAP_URLS);
-      return { ...base, isIndex: false, childSitemaps: [], childErrors: [], urls, childCount: urls.length };
+  const fetched = new Map(); // url -> Promise<file>
+  const load = (url) => {
+    if (!fetched.has(url)) {
+      fetched.set(url, (async () => {
+        if (fetched.size > MAX_SITEMAP_FILES) return { url, ok: false, error: 'not read (too many sitemap files)' };
+        const res = await get(url);
+        if (!isSitemapXml(res)) return { url, ok: false, error: res.status || res.error };
+        return {
+          url, ok: true, status: res.status, contentType: res.headers['content-type'] || '', body: res.body,
+          isIndex: /<sitemapindex[\s>]/i.test(res.body), locs: extractLocs(res.body),
+        };
+      })());
     }
-    // A sitemap index: read every child sitemap (up to a cap), not only the first.
-    const children = locs.slice(0, MAX_CHILD_SITEMAPS);
-    const childErrors = [];
-    const lists = await mapLimit(children, 4, async (child) => {
-      const r = await get(child);
-      if (!isSitemapXml(r)) { childErrors.push(`${child} -> ${r.status || r.error}`); return []; }
-      return extractLocs(r.body);
-    });
-    const urls = [...new Set(lists.flat())].slice(0, MAX_SITEMAP_URLS);
-    return {
-      ...base, isIndex: true, childSitemaps: locs, childErrors, urls, childCount: urls.length,
-      childrenSkipped: Math.max(0, locs.length - children.length),
-    };
+    return fetched.get(url);
+  };
+
+  const walked = new Set();
+  const announced = new Set(); // files a crawler finds the correct way: an entry file or a child of a <sitemapindex>
+  const childSitemaps = [];
+  const childErrors = [];
+  const nested = []; // { file, sitemaps[], entries }: a <urlset> that lists sitemap files as pages
+  let childrenSkipped = 0;
+
+  // The entries of a <urlset>: pages, and the entries that are sitemap files.
+  const splitUrlset = async (file) => {
+    const probe = [...new Set(file.locs.filter(looksLikeSitemapFile))].slice(0, MAX_CHILD_SITEMAPS);
+    const found = new Map();
+    await mapLimit(probe, 4, async (u) => { const f = await load(u); if (f.ok) found.set(u, f); });
+    if (found.size) nested.push({ file: file.url, sitemaps: [...found.keys()], entries: new Set(file.locs).size });
+    return { pages: file.locs.filter((u) => !found.has(u)), sitemaps: [...found.values()] };
+  };
+
+  const walk = async (file, depth) => {
+    if (walked.has(file.url) || depth > MAX_SITEMAP_DEPTH) return [];
+    walked.add(file.url);
+    if (file.isIndex) {
+      // A sitemap index: read every child sitemap (up to a cap), not only the first.
+      const children = file.locs.slice(0, MAX_CHILD_SITEMAPS);
+      childSitemaps.push(...file.locs);
+      childrenSkipped += file.locs.length - children.length;
+      const lists = await mapLimit(children, 4, async (child) => {
+        announced.add(child);
+        const f = await load(child);
+        if (!f.ok) { childErrors.push(`${child} -> ${f.error}`); return []; }
+        return walk(f, depth + 1);
+      });
+      return lists.flat();
+    }
+    const { pages, sitemaps } = await splitUrlset(file);
+    const lists = await mapLimit(sitemaps, 4, (f) => walk(f, depth + 1));
+    return [...pages, ...lists.flat()];
+  };
+
+  const fromRobots = [...new Set((robots?.sitemaps || []).filter((s) => /^https?:\/\//i.test(s)))].slice(0, MAX_CHILD_SITEMAPS);
+  const usual = [`${origin}/sitemap-index.xml`, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/sitemap-0.xml`];
+  let entries = (await mapLimit(fromRobots, 4, load)).filter((f) => f.ok);
+  for (const url of usual) {
+    if (entries.length) break;
+    const f = await load(url);
+    if (f.ok) entries = [f];
   }
-  return { ok: false, url: candidates[candidates.length - 1], status: 0, urls: [], isIndex: false, childSitemaps: [], childErrors: [], childCount: 0, body: '' };
+  if (!entries.length) {
+    return { ok: false, url: usual[usual.length - 1], status: 0, urls: [], isIndex: false, entryUrls: [], childSitemaps: [], childErrors: [], nested: [], announced: [], childCount: 0, body: '' };
+  }
+  for (const f of entries) announced.add(f.url);
+  const lists = [];
+  for (const f of entries) lists.push(await walk(f, 0));
+
+  // /sitemap.xml is examined for the fault only: its URLs are not added when it is not an entry file.
+  const rootUrl = `${origin}/sitemap.xml`;
+  if (!walked.has(rootUrl)) {
+    const root = await load(rootUrl);
+    if (root.ok && !root.isIndex) await splitUrlset(root);
+  }
+
+  const urls = [...new Set(lists.flat())].slice(0, MAX_SITEMAP_URLS);
+  const first = entries[0];
+  return {
+    ok: true, url: first.url, status: first.status, contentType: first.contentType, body: first.body,
+    isIndex: first.isIndex, entryUrls: entries.map((f) => f.url), childSitemaps, childErrors, childrenSkipped,
+    nested, announced: [...announced], urls, childCount: urls.length,
+  };
 }
 
 function makePage(res) {

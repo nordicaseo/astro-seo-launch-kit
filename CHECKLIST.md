@@ -1,6 +1,6 @@
 # 🚀 SEO Launch Checklist
 
-> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 213 checks across 11 areas, 190 of them automatable.
+> The complete, current, **myth-free** SEO checklist for launching an [Astro](https://astro.build) site on **Cloudflare Pages** or **Vercel** — 214 checks across 11 areas, 191 of them automatable.
 
 Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with the included **CLI auditor** and **login dashboard** that verify most of this list for you automatically.
 
@@ -13,12 +13,12 @@ Built and maintained by [Maark](https://www.maark.ai). Free to use. Pairs with t
 2. Work top-down — 🔴 items are launch blockers.
 3. For the *why*, the Astro fix, and exact verification, see [**docs/RULES.md**](./docs/RULES.md).
 
-> **At a glance:** 49 critical · 100 high · 49 medium · 15 low.
+> **At a glance:** 49 critical · 101 high · 49 medium · 15 low.
 
 ## Sections
 
 - [Foundations & Astro Config](#foundations-astro-config) — 18 checks
-- [Crawlability & Indexation](#crawlability-indexation) — 30 checks
+- [Crawlability & Indexation](#crawlability-indexation) — 31 checks
 - [Metadata, Head & Social](#metadata-head-social) — 16 checks
 - [Structured Data (Schema.org)](#structured-data-schemaorg) — 16 checks
 - [Performance & Core Web Vitals](#performance-core-web-vitals) — 30 checks
@@ -71,6 +71,7 @@ Whether search engines can find, fetch, and index your pages: robots.txt, sitema
 - [ ] 🟠 **Preview/staging deployments are blocked from indexing** — curl -I against each preview URL (and the *.pages.dev / preview custom domain) -> assert the `X-Robots-Tag` header contains `noindex`. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **robots.txt does not block CSS/JS assets and is syntactically valid** — GET /robots.txt -> resolve all Disallow rules against known asset dirs (/_astro/, /assets/, /js/, /css/) and flag any match -> feed the file to a robots.txt parser and assert 0 pa… <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **robots.txt references the sitemap with an absolute URL** — GET /robots.txt -> grep `^Sitemap:` -> assert value is an absolute https:// URL ending in sitemap-index.xml -> GET that URL -> assert HTTP 200. <sub>`pre-launch` · 🤖</sub>
+- [ ] 🟠 **A list of sitemap files is a <sitemapindex>, not a <urlset>** — GET /sitemap.xml and each sitemap that robots.txt names. <sub>`pre-launch` · 🤖</sub>
 - [ ] 🟠 **Sitemap lists only canonical, indexable, live URLs** — Count `<url>` entries vs `find dist -name '*.html' | wc -l` (minus known non-indexable pages); diff should be zero or explained. <sub>`build` · 🤖</sub>
 - [ ] 🟠 **Sitemap files stay within size limits and the index URL is submitted** — Parse sitemap-index.xml -> for each child GET it -> assert `<url>` count <= 50000 and byte size <= 52428800. <sub>`post-launch` · 🤖</sub>
 - [ ] 🟠 **Indexable SSR (prerender=false) routes are added to the sitemap manually** — List all routes with `prerender = false` that should be indexed and confirm each appears in /sitemap-0.xml (via customPages or a custom endpoint). <sub>`build` · 👤 · 🅰️</sub>
@@ -301,4 +302,4 @@ Outdated or risky tactics that waste effort or get you penalized: keyword stuffi
 
 ---
 
-<sub>Generated from `seo-rules.json` (rules 2026-11-29). Regenerate with `npm run build:checklist`.</sub>
+<sub>Generated from `seo-rules.json` (rules 2026-11-30). Regenerate with `npm run build:checklist`.</sub>

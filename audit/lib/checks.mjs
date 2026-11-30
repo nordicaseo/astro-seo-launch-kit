@@ -126,7 +126,27 @@ export const CHECKS = {
     const nonAbs = urls.filter((u) => !/^https:\/\//i.test(u)).slice(0, 3);
     if (nonAbs.length && ctx.protocol === 'https:') return warn('Sitemap contains non-HTTPS <loc> entries.', nonAbs.join('\n'));
     if (ctx.sitemap.childErrors?.length) return warn(`${ctx.sitemap.childErrors.length} child sitemap(s) in the sitemap index did not load.`, list(ctx.sitemap.childErrors));
-    return pass(`Sitemap served at ${ctx.sitemap.url} with ${ctx.sitemap.childCount} URL(s), all on ${ctx.host}.`);
+    const more = (ctx.sitemap.entryUrls?.length || 1) - 1;
+    return pass(`Sitemap served at ${ctx.sitemap.url}${more > 0 ? ` (and ${more} more named in robots.txt)` : ''} with ${ctx.sitemap.childCount} URL(s), all on ${ctx.host}.`);
+  },
+  'crawlability-sitemap-files-listed-in-sitemapindex': (ctx) => {
+    if (!ctx.sitemap.ok) return skip('No sitemap to check.');
+    const nested = ctx.sitemap.nested || [];
+    if (!nested.length) return pass('No sitemap lists another sitemap file as a page.');
+    const files = [...new Set(nested.flatMap((n) => n.sitemaps))];
+    // A sitemap file that robots.txt or a correct sitemap index also names is still found.
+    const known = new Set([...(ctx.robots.ok ? ctx.robots.sitemaps : []), ...(ctx.sitemap.announced || [])].map(normUrl));
+    const lost = files.filter((f) => !known.has(normUrl(f)));
+    const where = nested.map((n) => n.file).join(' and ');
+    const evidence = nested.map((n) => `${n.file} lists as pages:\n${n.sitemaps.map((x) => `  ${x}`).join('\n')}`).join('\n');
+    const allEntries = nested.every((n) => n.sitemaps.length === n.entries);
+    const count = files.length === 1 ? (allEntries ? 'its one entry is a sitemap file' : 'one of its entries is a sitemap file') : `${allEntries ? `all ${files.length}` : files.length} of its entries are sitemap files`;
+    const head = `${where} is a <urlset>, and ${count}. A <urlset> lists pages; a list of sitemap files must be a <sitemapindex>.`;
+    if (lost.length) {
+      return fail(`${head} robots.txt does not name ${lost.length === files.length ? 'these files' : `${lost.length} of these files`}, so a search engine that reads ${where} gets the sitemap files as pages and does not read the page URLs in them.`, evidence);
+    }
+    const inRobots = ctx.robots.ok && files.every((f) => ctx.robots.sitemaps.map(normUrl).includes(normUrl(f)));
+    return warn(`${head} ${inRobots ? 'robots.txt names' : 'A correct sitemap index also names'} ${files.length === 1 ? 'this file' : 'each of these files'}, so search engines still find the pages. But a tool or a crawler that reads ${where} gets the sitemap files as pages, and not one real page.`, evidence);
   },
   'crawlability-404-real-status': (ctx) => CHECKS['foundations-custom-404-returns-404'](ctx),
   'crawlability-jsonld-pages-crawlable': (ctx) => {

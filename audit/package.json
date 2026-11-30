@@ -1,8 +1,8 @@
 {
   "name": "seo-launch-kit",
   "type": "module",
-  "version": "2.1.0",
-  "description": "Automated SEO launch audit for a live site: content that needs JavaScript, robots.txt and firewall blocks for search and AI crawlers, indexing, sitemap, canonicals, metadata and more. Full 210-point checklist for Astro; works on any stack.",
+  "version": "2.2.0",
+  "description": "Automated SEO launch audit for a live site: content that needs JavaScript, robots.txt and firewall blocks for search and AI crawlers, indexing, sitemap, canonicals, metadata and more. Full 214-point checklist for Astro; works on any stack.",
   "author": "Maark (https://www.maark.ai)",
   "homepage": "https://nordicaseo.github.io/astro-seo-launch-kit/",
   "repository": {

@@ -1,6 +1,6 @@
 # SEO Launch Kit — Full Rule Reference
 
-Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 213 rules · version 2026-11-29.
+Every check in [CHECKLIST.md](../CHECKLIST.md), with the reasoning, the Astro-specific fix, and exactly how to verify it. 214 rules · version 2026-11-30.
 
 ## Sections
 
@@ -754,6 +754,32 @@ Add one line to robots.txt: `Sitemap: https://your-domain.com/sitemap.xml` (an a
 **Common mistakes.** Relative path; pointing to sitemap-0.xml instead of the index; omitting the directive.
 
 **Sources.** <https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap> · <https://docs.astro.build/en/guides/integrations-guide/sitemap/>
+
+---
+
+### 🟠 A list of sitemap files is a <sitemapindex>, not a <urlset>
+
+`crawlability-sitemap-files-listed-in-sitemapindex` · **High** · stage: `pre-launch` · 🤖 automatable · check: `sitemap`
+
+**What.** A sitemap file has one of two roots. A `<urlset>` lists pages. A `<sitemapindex>` lists other sitemap files. When a site has more than one sitemap file (for example pages-sitemap.xml and news-sitemap.xml), the file that names them, usually /sitemap.xml, must be a `<sitemapindex>` with one `<sitemap><loc>` entry for each file. It must not be a `<urlset>` that lists the sitemap files in `<url><loc>` entries as if they were pages.
+
+**Why it matters.** A crawler that follows the sitemap standard reads each `<url><loc>` of a `<urlset>` as a page. It does not open that entry as a sitemap, so it does not get the page URLs in it. Search engines still find the sitemap files when robots.txt names each one in a `Sitemap:` line. But /sitemap.xml is the address that SEO tools, site crawlers and many AI crawlers read first, and those get a list of XML files and not one real page. If robots.txt names only /sitemap.xml, search engines also get no page URLs from the sitemap.
+
+**Fix (Astro).**
+
+With @astrojs/sitemap the build writes a correct `sitemap-index.xml`; point robots.txt and Search Console at that file and do not hand-write a second /sitemap.xml. If a custom endpoint (for example `src/pages/sitemap.xml.ts`) writes the list of sitemap files, change its root from `<urlset>` to `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` and write each file as `<sitemap><loc>https://www.example.com/pages-sitemap.xml</loc><lastmod>...</lastmod></sitemap>`.
+
+**Fix (any stack).**
+
+Open the file that lists your sitemap files (usually /sitemap.xml). Change its root element from `<urlset>` to `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`, and write each sitemap file as `<sitemap><loc>https://your-domain.com/pages-sitemap.xml</loc></sitemap>` (not as `<url><loc>`). Keep the `Sitemap:` lines in robots.txt, or replace them with one line that names the index.
+
+**Cloudflare / Vercel.** The same on Cloudflare Pages and Vercel: the fault is in the file's content, not in how it is served.
+
+**How to verify.** GET /sitemap.xml and each sitemap that robots.txt names. If the root is `<urlset>`, GET each `<loc>` that ends in `.xml`: none may return a document with a `<urlset>` or `<sitemapindex>` root. A file that lists sitemap files must have the root `<sitemapindex>`.
+
+**Common mistakes.** A CMS or a hand-written sitemap route that uses the `<urlset>` template for the list of sitemap files; a test that only checks that /sitemap.xml returns valid XML; robots.txt that names the child sitemaps, so Search Console shows no fault while every tool that reads /sitemap.xml gets no pages.
+
+**Sources.** <https://www.sitemaps.org/protocol.html#index> · <https://developers.google.com/search/docs/crawling-indexing/sitemaps/large-sitemaps>
 
 ---
 
