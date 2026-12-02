@@ -181,14 +181,36 @@ node audit/cli.mjs https://your-site.com --card
 # reports/your-site.com-seo-card.png  (and .html)
 ```
 
-### Use it in CI
+### Use it in CI (GitHub Action)
 
-Block a deploy on critical SEO regressions:
+Block a deploy on SEO faults. Add one step after your site is deployed (a preview URL works):
 
 ```yaml
 # .github/workflows/seo.yml
-- run: npm ci && npm run -w @seo-launch-kit/dashboard build  # build/deploy your site first
-- run: node audit/cli.mjs "$PREVIEW_URL" --fail-on=high --json
+- uses: nordicaseo/astro-seo-launch-kit@v2
+  with:
+    url: ${{ steps.deploy.outputs.preview-url }}   # or your production URL
+    fail-on: high        # critical (default), high, warn or none
+```
+
+The job fails when a check at or above `fail-on` fails. The run page shows a summary: the score, the totals and the faults to fix first.
+
+| Input | Default | What it does |
+|---|---|---|
+| `url` | (required) | The URL of the built site. |
+| `fail-on` | `critical` | The lowest level that fails the job: `critical`, `high`, `warn` or `none`. |
+| `max-urls` | auditor default | How many sitemap URLs to check. |
+| `only` | all sections | Check one section, for example `crawlability`. |
+| `render` | `true` | `false` skips the check that opens pages in a browser. |
+| `bot-test` | `true` | `false` skips the requests made as Googlebot, GPTBot and other crawlers. |
+| `psi-key` | none | A PageSpeed Insights API key, from a secret, for real Core Web Vitals. |
+
+Outputs: `score`, `failed`, `warnings` and `report` (the path of the JSON report). It needs Node.js 18.18 or later; GitHub-hosted runners have it.
+
+Other CI systems can run the CLI from a clone:
+
+```bash
+node audit/cli.mjs "$PREVIEW_URL" --fail-on=high --json
 ```
 
 ---
@@ -233,6 +255,7 @@ astro-seo-launch-kit/
 ├── dashboard/                  # Astro SSR login dashboard
 ├── plugin/                     # the Claude Code plugin (generated: bundled auditor + skill)
 ├── .claude-plugin/marketplace.json   # lets Claude Code install the plugin from this repo
+├── action.yml + action/run.mjs # the GitHub Action (runs the bundled auditor)
 ├── scripts/skill.template.md   # ← the one skill text; build writes both skill files from it
 └── .claude/skills/seo-launch-audit/SKILL.md   # generated: the skill for work inside a clone
 ```

@@ -1,0 +1,64 @@
+name: SEO Launch Audit
+description: Check that Google and AI crawlers can read your site. 214 SEO rules, from robots.txt and noindex to sitemaps.
+author: Maark
+branding:
+  icon: search
+  color: blue
+
+inputs:
+  url:
+    description: The URL of the built site to audit, for example your production or preview URL.
+    required: true
+  fail-on:
+    description: Fail the job when a check at or above this level fails. One of critical, high, warn, none.
+    required: false
+    default: critical
+  max-urls:
+    description: How many sitemap URLs to check for status, noindex and canonical. Empty uses the auditor's default.
+    required: false
+    default: ''
+  only:
+    description: Check one section only, for example crawlability. Empty checks every section.
+    required: false
+    default: ''
+  render:
+    description: Set to false to skip the check that opens pages in a browser. GitHub-hosted runners have Chrome.
+    required: false
+    default: 'true'
+  bot-test:
+    description: Set to false to skip the requests made as Googlebot, GPTBot and other crawlers.
+    required: false
+    default: 'true'
+  psi-key:
+    description: A PageSpeed Insights API key, for real Core Web Vitals. Pass it from a secret.
+    required: false
+    default: ''
+
+outputs:
+  score:
+    description: The audit score from 0 to 100.
+    value: ${{ steps.audit.outputs.score }}
+  failed:
+    description: The number of failed checks.
+    value: ${{ steps.audit.outputs.failed }}
+  warnings:
+    description: The number of checks with a warning.
+    value: ${{ steps.audit.outputs.warnings }}
+  report:
+    description: The path of the JSON report on the runner.
+    value: ${{ steps.audit.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_URLS: ${{ inputs.max-urls }}
+        INPUT_ONLY: ${{ inputs.only }}
+        INPUT_RENDER: ${{ inputs.render }}
+        INPUT_BOT_TEST: ${{ inputs.bot-test }}
+        INPUT_PSI_KEY: ${{ inputs.psi-key }}
+      run: node "$GITHUB_ACTION_PATH/action/run.mjs"
