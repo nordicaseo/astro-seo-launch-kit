@@ -1,3 +1,5 @@
+> **This repository moved to [github.com/Maark-SEO/seo-launch-kit](https://github.com/Maark-SEO/seo-launch-kit).** New versions ship there only. To get updates in Claude Code, run `claude plugin marketplace remove maark`, then `claude plugin marketplace add Maark-SEO/seo-launch-kit`. In GitHub Actions, use `uses: Maark-SEO/seo-launch-kit@v2`.
+
 # 🚀 SEO Launch Kit
 
 **Find out if Google and AI assistants can read your site, and make it launch-perfect for SEO: an automated auditor, a 214-point checklist, a login dashboard, and a Claude skill, all from one source of truth.**

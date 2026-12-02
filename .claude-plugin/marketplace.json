@@ -8,8 +8,12 @@
   "plugins": [
     {
       "name": "seo-launch-kit",
-      "source": "./plugin",
-      "description": "Find out if Google and AI assistants can read your site, then fix it. Run /seo-launch-kit:audit."
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Maark-SEO/seo-launch-kit.git",
+        "path": "plugin"
+      },
+      "description": "Find out if Google and AI assistants can read your site, then fix it. Run /seo-launch-kit:audit. (Moved to Maark-SEO/seo-launch-kit.)"
     }
   ]
 }
